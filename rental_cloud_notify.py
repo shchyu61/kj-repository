@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 ★★★【自我舉證表】rental_cloud_notify(10040436).py（ＡＭ２５）
+　・★12131818（主帥 2026/12/13 18:18 第 2 點「好,請改成只寄一個檔案就好。」、第 3 點備份檔名區隔）：雲端備份只寄 1 個附檔——即時登入紀錄（loginLog/data）併入主檔 loginLog 欄；附檔改名「科蓁房租備份_YYYYMMDD_HHMM_雲端.json」（網頁手動匯出為「_手動」）
 　・★10211758 先修後報（主帥 2026/10/21 17:19 第 3 點：10/20 16:46 收到結算日提醒信，信尾寫「20:30 提醒」）：09262351 丁案、09301845 甲案後漏改——結算日提醒信尾註與第⑤項說明改「由當天第一個準時排程班寄出」、睡眠時段補寄訊息改「下次準時排程班」；邏輯、常數、排程零變動（F-01、F-02 未動）
 　・★10051623 稽核第 1 回合修復（主帥 10/05 15:38 第 3～5 點、16:23「好,請繼續。」；改版記錄(10051538)【0-5-7】）：甲-1 五處提醒函式 today 預設改 _now_tw()（台灣時區、naive；原 datetime.now 無時區參數，取雲端主機 UTC 時間，台灣 07:30～08:00 執行會差一天）；乙-1 write_heartbeat 讀舊心跳非 200／404 即丟錯、不以空資料整份覆寫（防 totalSent、連續天數歸零）；丙-1 版本識別註解歸位、丙-2 說明編號順序、丙-3 法規確認信文字改「每月第一個準時排程班」、丙-4 連續天數上限 10 註明；凍結常數零變動；單元實測見改版記錄(10051623) 第十一章
 　・★10040436 法規監控（主帥 2026/10/04 04:36「採用你的建議,我選甲案。查詢行政院當然更好,全國最高行政機關,資料更具可信度和即時性。」）：每月第一個準時班次讀行政院全球資訊網《住宅租賃定型化契約應記載及不得記載事項》頁，比對「日期」欄與修正沿革；首次寄確認信、改版寄通知、讀不到每月寄一封失敗通知，只寄 NOTIFY_TO（主帥本人）；心跳加 law* 欄位（舊值逐次帶回）
@@ -81,7 +82,7 @@ GMAIL_ACCOUNT  = os.environ.get('GMAIL_ACCOUNT', '').strip()
 GMAIL_PASSWORD = os.environ.get('GMAIL_PASSWORD', '').strip()
 NOTIFY_TO      = os.environ.get('NOTIFY_TO', '').strip() or GMAIL_ACCOUNT
 
-SCRIPT_VERSION = '10211758'   # 鐵律AA：全檔唯一版本識別處，須＝檔名括號時間戳（★10051623 丙-1：註解自下一行歸位）
+SCRIPT_VERSION = '12131818'   # 鐵律AA：全檔唯一版本識別處，須＝檔名括號時間戳（★10051623 丙-1：註解自下一行歸位）
 EVENT = os.environ.get('GITHUB_EVENT_NAME', '')   # ★09280929 N-11：GitHub 預設環境變數（schedule＝排程班；workflow_dispatch＝手動 Run workflow；本機執行為空）
 SCHEDULED = (EVENT == 'schedule')   # ★09280929 N-11：排程班判定（手動 Run workflow 為 False）
 LOGIN_PATH = f'artifacts/{APP_ID}/loginLog/data'   # ★09231830 雲端備份一併寄登入紀錄
@@ -606,14 +607,14 @@ def backup_if_due(db, last_backup_at):
             pass
     stamp = now.strftime('%Y%m%d_%H%M')
     main = dict(db); main['_backupAt'] = now.strftime('%Y/%m/%d %H:%M:%S'); main['_backupBy'] = f'雲端 rental_cloud_notify {SCRIPT_VERSION}'
-    files = [(f'科蓁房租備份_{stamp}.json', json.dumps(main, ensure_ascii=False, indent=2).encode('utf-8'))]
     note = ''
     try:
         lg = _get_doc(LOGIN_PATH)
-        if lg is not None:
-            files.append((f'科蓁房租備份_loginLog_{stamp}.json', json.dumps(lg, ensure_ascii=False, indent=2).encode('utf-8')))
+        if lg is not None and isinstance(lg.get('log'), list):
+            main['loginLog'] = lg['log']   # ★12131818 即時登入紀錄併入主檔、只寄一檔（主帥 2026/12/13 18:18 第 2 點）
     except Exception as e:
-        note = f'\n★登入紀錄本次讀取失敗（{type(e).__name__}），主資料不受影響。'
+        note = f'\n★登入紀錄本次讀取失敗（{type(e).__name__}），附檔內登入紀錄為網頁上次存檔時的副本；主資料不受影響。'
+    files = [(f'科蓁房租備份_{stamp}_雲端.json', json.dumps(main, ensure_ascii=False, indent=2).encode('utf-8'))]
     nxt = (now + timedelta(days=BACKUP_EVERY_DAYS)).strftime('%m/%d')
     body = (f'嘉義房租雲端完整備份（每 {BACKUP_EVERY_DAYS} 天自動寄出）\n\n'
             f'附檔：{"、".join(f for f, _ in files)}{note}\n\n'
