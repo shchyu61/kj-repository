@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 ★★★【自我舉證表】rental_cloud_notify(10040436).py（ＡＭ２５）
+　・★12142359 甲＋案（主帥 2026/12/14 23:09 第 3 點 b「我只有一個重點,不要造成股票PRO版的設定和排程失效,或造成兩個專案版AI的設定互相衝突,造成2個專案版都失效。」；主帥 2026/12/14 23:59 第 2 點選甲＋：「採用你的建議,我選甲＋（建議）。」）：房租自己的 Apps Script 每天 20:30（±15 分）以 workflow_dispatch 帶 cron 輸入觸發 → 視同排程班（一天只執行一次、連續天數照算）；手動 Run workflow（不帶 cron）照舊不算排程班
 　・★12131818（主帥 2026/12/13 18:18 第 2 點「好,請改成只寄一個檔案就好。」、第 3 點備份檔名區隔）：雲端備份只寄 1 個附檔——即時登入紀錄（loginLog/data）併入主檔 loginLog 欄；附檔改名「科蓁房租備份_YYYYMMDD_HHMM_雲端.json」（網頁手動匯出為「_手動」）
 　・★10211758 先修後報（主帥 2026/10/21 17:19 第 3 點：10/20 16:46 收到結算日提醒信，信尾寫「20:30 提醒」）：09262351 丁案、09301845 甲案後漏改——結算日提醒信尾註與第⑤項說明改「由當天第一個準時排程班寄出」、睡眠時段補寄訊息改「下次準時排程班」；邏輯、常數、排程零變動（F-01、F-02 未動）
 　・★10051623 稽核第 1 回合修復（主帥 10/05 15:38 第 3～5 點、16:23「好,請繼續。」；改版記錄(10051538)【0-5-7】）：甲-1 五處提醒函式 today 預設改 _now_tw()（台灣時區、naive；原 datetime.now 無時區參數，取雲端主機 UTC 時間，台灣 07:30～08:00 執行會差一天）；乙-1 write_heartbeat 讀舊心跳非 200／404 即丟錯、不以空資料整份覆寫（防 totalSent、連續天數歸零）；丙-1 版本識別註解歸位、丙-2 說明編號順序、丙-3 法規確認信文字改「每月第一個準時排程班」、丙-4 連續天數上限 10 註明；凍結常數零變動；單元實測見改版記錄(10051623) 第十一章
@@ -82,9 +83,10 @@ GMAIL_ACCOUNT  = os.environ.get('GMAIL_ACCOUNT', '').strip()
 GMAIL_PASSWORD = os.environ.get('GMAIL_PASSWORD', '').strip()
 NOTIFY_TO      = os.environ.get('NOTIFY_TO', '').strip() or GMAIL_ACCOUNT
 
-SCRIPT_VERSION = '12131818'   # 鐵律AA：全檔唯一版本識別處，須＝檔名括號時間戳（★10051623 丙-1：註解自下一行歸位）
+SCRIPT_VERSION = '12142359'   # 鐵律AA：全檔唯一版本識別處，須＝檔名括號時間戳（★10051623 丙-1：註解自下一行歸位）
 EVENT = os.environ.get('GITHUB_EVENT_NAME', '')   # ★09280929 N-11：GitHub 預設環境變數（schedule＝排程班；workflow_dispatch＝手動 Run workflow；本機執行為空）
-SCHEDULED = (EVENT == 'schedule')   # ★09280929 N-11：排程班判定（手動 Run workflow 為 False）
+DISPATCH_CRON = os.environ.get('DISPATCH_CRON', '').strip()   # ★12142359 甲＋案：房租 Apps Script 準時觸發帶入之排程字串（手動 Run workflow 為空）
+SCHEDULED = (EVENT == 'schedule') or (EVENT == 'workflow_dispatch' and bool(DISPATCH_CRON))   # ★09280929 N-11 排程班判定；★12142359 準時觸發（帶 cron）視同排程班
 LOGIN_PATH = f'artifacts/{APP_ID}/loginLog/data'   # ★09231830 雲端備份一併寄登入紀錄
 BACKUP_EVERY_DAYS = 15   # ★09231830 主帥 09/23 選Ａ：雲端每 15 天把完整備份寄到主帥 Gmail（取代從未成功的本機備份程式）
 HB_PATH = f'artifacts/{APP_ID}/landlord/heartbeat'   # ★雲端心跳：獨立文件，只有本程式寫、網頁只讀
@@ -717,7 +719,7 @@ def write_heartbeat(ok, counts, err='', backup_at=None, on_time=True, missed=Non
 
 
 def main():
-    print(f'▶ 嘉義房租雲端通知 啟動（版本 {SCRIPT_VERSION}；觸發 {EVENT or "local"}）')
+    print(f'▶ 嘉義房租雲端通知 啟動（版本 {SCRIPT_VERSION}；觸發 {EVENT or "local"}{"／準時觸發 " + DISPATCH_CRON if DISPATCH_CRON else ""}；排程班 {SCHEDULED}）')
     global _SUBJ_PREFIX
     counts = {}; err = ''; backup_at = None; law_upd = None
     now = datetime.now(TW); on_time = not in_quiet_hours(now); missed = None
