@@ -3,6 +3,7 @@
 """
 ★★★【自我舉證表】rental_cloud_notify(10040436).py（ＡＭ２５）
 　・★12142359 甲＋案（主帥 2026/12/14 23:09 第 3 點 b「我只有一個重點,不要造成股票PRO版的設定和排程失效,或造成兩個專案版AI的設定互相衝突,造成2個專案版都失效。」；主帥 2026/12/14 23:59 第 2 點選甲＋：「採用你的建議,我選甲＋（建議）。」）：房租自己的 Apps Script 每天 20:30（±15 分）以 workflow_dispatch 帶 cron 輸入觸發 → 視同排程班（一天只執行一次、連續天數照算）；手動 Run workflow（不帶 cron）照舊不算排程班
+　・★12151139 機車汰換補助查詢改由雲端程式寄 Gmail（主帥 2026/12/15 11:39 第 3 點選甲：「當然要採用你的建議,我選甲案啊!」；12/08 14:13「寄發gmail通知信給我」）：每月 15 日與月底之準時班讀嘉義市環保局網站，標題含「機車」者列出標題、日期、網址寄 NOTIFY_TO；同日只查一次；讀取失敗當天寄查詢失敗信；Claude 排程任務同批停用
 　・★12131818（主帥 2026/12/13 18:18 第 2 點「好,請改成只寄一個檔案就好。」、第 3 點備份檔名區隔）：雲端備份只寄 1 個附檔——即時登入紀錄（loginLog/data）併入主檔 loginLog 欄；附檔改名「科蓁房租備份_YYYYMMDD_HHMM_雲端.json」（網頁手動匯出為「_手動」）
 　・★10211758 先修後報（主帥 2026/10/21 17:19 第 3 點：10/20 16:46 收到結算日提醒信，信尾寫「20:30 提醒」）：09262351 丁案、09301845 甲案後漏改——結算日提醒信尾註與第⑤項說明改「由當天第一個準時排程班寄出」、睡眠時段補寄訊息改「下次準時排程班」；邏輯、常數、排程零變動（F-01、F-02 未動）
 　・★10051623 稽核第 1 回合修復（主帥 10/05 15:38 第 3～5 點、16:23「好,請繼續。」；改版記錄(10051538)【0-5-7】）：甲-1 五處提醒函式 today 預設改 _now_tw()（台灣時區、naive；原 datetime.now 無時區參數，取雲端主機 UTC 時間，台灣 07:30～08:00 執行會差一天）；乙-1 write_heartbeat 讀舊心跳非 200／404 即丟錯、不以空資料整份覆寫（防 totalSent、連續天數歸零）；丙-1 版本識別註解歸位、丙-2 說明編號順序、丙-3 法規確認信文字改「每月第一個準時排程班」、丙-4 連續天數上限 10 註明；凍結常數零變動；單元實測見改版記錄(10051623) 第十一章
@@ -83,7 +84,7 @@ GMAIL_ACCOUNT  = os.environ.get('GMAIL_ACCOUNT', '').strip()
 GMAIL_PASSWORD = os.environ.get('GMAIL_PASSWORD', '').strip()
 NOTIFY_TO      = os.environ.get('NOTIFY_TO', '').strip() or GMAIL_ACCOUNT
 
-SCRIPT_VERSION = '12142359'   # 鐵律AA：全檔唯一版本識別處，須＝檔名括號時間戳（★10051623 丙-1：註解自下一行歸位）
+SCRIPT_VERSION = '12151139'   # 鐵律AA：全檔唯一版本識別處，須＝檔名括號時間戳（★10051623 丙-1：註解自下一行歸位）
 EVENT = os.environ.get('GITHUB_EVENT_NAME', '')   # ★09280929 N-11：GitHub 預設環境變數（schedule＝排程班；workflow_dispatch＝手動 Run workflow；本機執行為空）
 DISPATCH_CRON = os.environ.get('DISPATCH_CRON', '').strip()   # ★12142359 甲＋案：房租 Apps Script 準時觸發帶入之排程字串（手動 Run workflow 為空）
 SCHEDULED = (EVENT == 'schedule') or (EVENT == 'workflow_dispatch' and bool(DISPATCH_CRON))   # ★09280929 N-11 排程班判定；★12142359 準時觸發（帶 cron）視同排程班
@@ -689,6 +690,70 @@ def law_watch(hb_old, now):
     return 0, upd
 
 
+# ★12151139 機車汰換補助查詢（主帥 12/15 11:39 選甲；12/08 14:13「每個月的15日和當月最後一天,查看嘉義市政府有沒有公告機車報廢汰換的政府補助方案,寄發gmail通知信給我」）
+SCOOTER_URLS = [('嘉義市環保局補助資訊專區', 'https://epb.chiayi.gov.tw/News.aspx?n=12643&sms=14642'), ('嘉義市環保局首頁', 'https://epb.chiayi.gov.tw/')]
+SCOOTER_KEY = '機車'
+
+
+def scooter_parse(html, base='https://epb.chiayi.gov.tw/'):
+    """回傳 [(標題, 日期或空字串, 網址)]：只取標題含「機車」之連結；日期取連結後 400 字內第一個 民國或西元日期"""
+    import re, html as _h
+    out, seen = [], set()
+    for m in re.finditer(r'<a\s[^>]*href="([^"]+)"[^>]*>(.*?)</a>', html, re.S | re.I):
+        href, inner = m.group(1), m.group(2)
+        tm = re.search(r'title="([^"]+)"', m.group(0))
+        title = _h.unescape(re.sub(r'<[^>]+>', '', tm.group(1) if tm else inner)).strip()
+        title = re.sub(r'\s+', ' ', title)
+        if SCOOTER_KEY not in title or title in seen:
+            continue
+        seen.add(title)
+        dm = re.search(r'(\d{3,4})[-/.](\d{1,2})[-/.](\d{1,2})', html[m.end():m.end() + 400])
+        date = '%s-%02d-%02d' % (dm.group(1), int(dm.group(2)), int(dm.group(3))) if dm else ''
+        url = href if href.startswith('http') else base.rstrip('/') + '/' + href.lstrip('/')
+        out.append((title, date, _h.unescape(url)))
+    return out
+
+
+def scooter_due(now):
+    return now.day == 15 or now.day == calendar.monthrange(now.year, now.month)[1]
+
+
+def scooter_watch(hb_old, now):
+    """每月 15 日與月底之準時班各查一次；結果一律寄 Gmail（NOTIFY_TO）；回傳（寄出封數, 心跳欄位）"""
+    hb_old = hb_old or {}; today = now.strftime('%Y-%m-%d')
+    if not scooter_due(now) or hb_old.get('scooterCheckedDate') == today:
+        return 0, None
+    import requests
+    wk = '一二三四五六日'[now.weekday()]; md = f'{now.month}/{now.day}（週{wk}）'
+    items, fails = [], []
+    for name, url in SCOOTER_URLS:
+        try:
+            r = requests.get(url, headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'}, timeout=30)
+            r.raise_for_status(); r.encoding = r.apparent_encoding or 'utf-8'
+            for it in scooter_parse(r.text):
+                if it[0] not in [x[0] for x in items]:
+                    items.append(it)
+        except Exception as e:
+            fails.append(f'{name}：{type(e).__name__}')
+    links = '\n'.join(f'・{n}：{u}' for n, u in SCOOTER_URLS)
+    note = '\n\n（只列標題含「機車」的公告；民眾能不能申請、受理期間與金額，請點網址看公告全文。下次檢查：每月 15 日與月底 20:30。本信由房租雲端程式寄出，主帥 2026/12/15 11:39 選甲）'
+    upd = {'scooterCheckedDate': today, 'scooterCount': len(items), 'scooterFail': ''}
+    if fails and len(fails) == len(SCOOTER_URLS):
+        send_mail(f'【機車汰換補助查詢】{md}：查詢失敗', '雲端程式讀取嘉義市環保局網站失敗：\n' + '\n'.join(fails) + '\n\n請手動查看：\n' + links + note)
+        upd['scooterFail'] = '；'.join(fails)
+        return 1, upd
+    if items:
+        body = '\n'.join(f'{i}. {t}\n   日期：{d or "頁面未列"}\n   網址：{u}' for i, (t, d, u) in enumerate(items, 1))
+        subj = f'【機車汰換補助查詢】{md}：環保局網站有 {len(items)} 則標題含「機車」的公告'
+    else:
+        body = '環保局網站目前列出的公告中，標題含「機車」者 0 則。'
+        subj = f'【機車汰換補助查詢】{md}：標題含「機車」的公告 0 則'
+    if fails:
+        body += '\n\n部分頁面讀取失敗：' + '；'.join(fails)
+    send_mail(subj, body + '\n\n查詢頁面：\n' + links + note)
+    return 1, upd
+
+
 def write_heartbeat(ok, counts, err='', backup_at=None, on_time=True, missed=None, law=None):
     """★雲端心跳：成功與失敗都寫；網頁房客管理頁顯示，超過 26 小時沒成功即紅色警示（ＡＭ６０ 失敗要送到使用者會看的地方）"""
     import requests
@@ -713,6 +778,9 @@ def write_heartbeat(ok, counts, err='', backup_at=None, on_time=True, missed=Non
     for _k in ('lawCheckedMonth', 'lawCheckedAt', 'lawDate', 'lawSig', 'lawFailMonth'):   # ★10040436 法規監控欄位：本次有更新用新值，否則帶回舊值（整份覆寫防清空）
         hb[_k] = (law or {}).get(_k, old.get(_k) or '')
     hb['lawRevCount'] = int((law or {}).get('lawRevCount', old.get('lawRevCount') or 0))
+    for _k in ('scooterCheckedDate', 'scooterFail'):   # ★12151139 機車汰換補助查詢欄位：本次有更新用新值，否則沿用舊值
+        hb[_k] = (law or {}).get(_k, old.get(_k) or '')
+    hb['scooterCount'] = int((law or {}).get('scooterCount', old.get('scooterCount') or 0))
     r = requests.patch(_hb_url(), headers=hdr, json={'fields': {k: firestore_encode(v) for k, v in hb.items()}}, timeout=30)
     r.raise_for_status()
     print(f'  🛰️ 雲端心跳已寫入：ok={ok}、準時={bool(on_time)}、觸發={EVENT or "local"}、排程班連續準時 {streak} 天、共寄 {hb["total"]} 封、待補寄 {len(hb["missedDates"])} 日')
@@ -773,7 +841,14 @@ def main():
                     counts['law'], law_upd = law_watch(_hb_old, now)
                 except Exception as _le:
                     print(f'  ⚠️ 法規監控失敗：{type(_le).__name__}')
-        print(f'✔ 完成：契約 {counts["lease"]}、維護 {counts["maint"]}、預存 {counts["reserve"]}、帳單最後應繳日 {counts["bill"]}、結算日提醒 {counts["settle"]}、補寄 {counts["catchup"]}、雲端備份 {counts["backup"]}、法規監控 {counts.get("law", 0)} 封')
+            counts['scooter'] = 0
+            if _hb_old is not None:   # ★12151139 機車汰換補助查詢；出錯不影響其他提醒與心跳
+                try:
+                    counts['scooter'], _sc_upd = scooter_watch(_hb_old, now)
+                    if _sc_upd: law_upd = {**(law_upd or {}), **_sc_upd}
+                except Exception as _se:
+                    print(f'  ⚠️ 機車汰換補助查詢失敗：{type(_se).__name__}')
+        print(f'✔ 完成：契約 {counts["lease"]}、維護 {counts["maint"]}、預存 {counts["reserve"]}、帳單最後應繳日 {counts["bill"]}、結算日提醒 {counts["settle"]}、補寄 {counts["catchup"]}、雲端備份 {counts["backup"]}、法規監控 {counts.get("law", 0)}、機車補助查詢 {counts.get("scooter", 0)} 封')
     except Exception as e:
         err = f'{type(e).__name__}: {e}'
         raise
