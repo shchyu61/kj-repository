@@ -1,0 +1,86 @@
+/* ════════════════════════════════════════════════════════════════════
+ * 房租雲端準時觸發（Google Apps Script）　版本 12220947　甲＋案（主帥 2026/12/14 23:59 選甲＋）
+ * ★12220947 失敗信主旨標【嘉義房租】並依 HTTP 碼分寫；網路暫時異常（-2、5xx）改為每隔 1 分鐘重試、最多 3 次，仍失敗才寄
+ *   （主帥 2026/12/17 09:58 第 2 點 d「可否將gmail通知信的主旨,能讓我一眼看出是【股票PRO版】造成的?還是【嘉義房租版】造成的異常?」，股票PRO 12210245 函第三節轉述）
+ * 用途：每天台灣 20:30 前後（Google 每日觸發官方誤差 ±15 分鐘）呼叫 GitHub「手動執行」房租 rental_notify.yml，
+ *       不再等 GitHub 自己的排程（實測延遲數小時）；GitHub 20:30 排程照舊保留當備援。
+ *       雲端程式每天檢查一次、有到期事項才寄信（沒事的日子寄 0 封，只寫心跳）。
+ * ★與股票PRO「股票PRO雲端準時觸發」完全分開：另開新專案、另一把權杖（只限 kj-repository）、另一個觸發（每天 1 次），
+ *   不改股票PRO 的程式、權杖、觸發與班次表，任一邊失效都不影響另一邊。
+ *
+ * 【只做一次的設定】（約 10 分鐘）
+ *  A. GitHub 權杖（房租專用）
+ *   1. 開 https://github.com/settings/personal-access-tokens/new
+ *   2. Token name 填 kj-rental-dispatch；Expiration 選最長的期限（清單裡有 No expiration 就選它）
+ *   3. Repository access 選 Only select repositories → 只選 shchyu61/kj-repository（★不要選 kj-manager）
+ *   4. Permissions → Repository permissions → Actions 改成 Read and write（其他都不動）
+ *   5. 按最下面 Generate token，複製 github_pat_ 開頭那一串（只顯示這一次）
+ *   ★股票PRO 的 kj-dispatch 權杖完全不要動。
+ *  B. Apps Script（★一定要開「新專案」，不要開股票PRO 那個專案）
+ *   1. 開 https://script.google.com → 左上「新專案」；點上方「未命名的專案」改名「房租雲端準時觸發」
+ *   2. 把編輯器裡原本的 function myFunction() {} 全部刪掉，貼上本檔全文 → 按磁碟圖示儲存
+ *   3. 左側齒輪「專案設定」：時區選「(GMT+08:00) 台北」；往下「指令碼屬性」→「新增指令碼屬性」
+ *      屬性＝GITHUB_TOKEN、值＝剛才複製的房租權杖 →「儲存指令碼屬性」
+ *   4. 回左側「編輯器」，上方函式下拉選 testDispatch → 按「執行」；第一次會跳「需要授權」：
+ *      選您的 Google 帳號 →「進階」→「前往 房租雲端準時觸發（不安全）」→「允許」（自己建立的程式 Google 都會這樣提示）
+ *   5. 下方執行紀錄出現「HTTP 204 成功」；1～2 分鐘內 https://github.com/shchyu61/kj-repository/actions 出現一筆 workflow_dispatch
+ *      （測試等同按 Run workflow：21:30～07:30 只寫心跳不寄信；白天若當天有到期事項且尚未寄過，會照常寄出）
+ *   6. 函式下拉改選 installTrigger → 執行 → 紀錄出現「已安裝每天 20:30（±15 分）觸發」＝完成
+ *   7. 驗收：左側鬧鐘圖示「觸發條件」只看到 dailyDispatch「每天」1 筆
+ * 【權杖到期換新】主旨寫「⚠️【嘉義房租】【雲端準時觸發】…請換權杖」時才需要換；主旨寫「免換權杖」時不用動。
+ *   換新：重做 A 取得新權杖 → B3 把 GITHUB_TOKEN 的值換掉即可。
+ * 【停用】左側「觸發條件」刪除 dailyDispatch 那一筆即停（GitHub 20:30 排程照舊）。
+ * Google 免費帳號限制（官方 quotas 頁；與股票PRO 同帳號共用）：觸發總執行時間 90 分鐘／天、URL Fetch 20,000 次／天、寄信 100 人／天；
+ *   本程式每天只跑 1 次、約 1～2 秒、呼叫 GitHub 1 次（失敗重試 1 次）。
+ * ════════════════════════════════════════════════════════════════════ */
+var OWNER = 'shchyu61', REPO = 'kj-repository', WF = 'rental_notify.yml', REF = 'main', TZ = 'Asia/Taipei';
+var CRON = '30 12 * * *';   // 代表 rental_notify.yml 的 20:30 班（UTC 12:30）；雲端程式據此視同排程班
+
+function dailyDispatch() {
+  var code = dispatch_({cron: CRON}), n = 0;
+  while (n < 3 && (code === -2 || code >= 500)) { Utilities.sleep(60000); code = dispatch_({cron: CRON}); n++; }   // 網路暫時異常：每隔 1 分鐘重試、最多 3 次
+  if (code !== 204) sendAlert_(code, n);
+}
+
+function dispatch_(inputs) {
+  var token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
+  if (!token) return -1;
+  try {
+    var r = UrlFetchApp.fetch('https://api.github.com/repos/' + OWNER + '/' + REPO + '/actions/workflows/' + WF + '/dispatches', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: {Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'},
+      payload: JSON.stringify({ref: REF, inputs: inputs})
+    });
+    return r.getResponseCode();
+  } catch (e) {
+    return -2;
+  }
+}
+
+function alertInfo_(code) {   // 依 HTTP 碼決定要不要換權杖
+  if (code === -1) return ['請補貼權杖', '沒有設定 GITHUB_TOKEN：到「專案設定 → 指令碼屬性」補貼房租權杖。'];
+  if (code === 401 || code === 403) return ['請換權杖', '權杖到期、被撤銷或權限不足：依本程式開頭【權杖到期換新】換一把新權杖。'];
+  if (code === 404) return ['免換權杖', '倉庫或 rental_notify.yml 檔名不對（也可能是權杖沒勾到 kj-repository）：請把這封信貼給 AI。'];
+  if (code === 422) return ['免換權杖', 'rental_notify.yml 不是新版（缺 cron 輸入）：請把這封信貼給 AI。'];
+  return ['免換權杖', '網路或 GitHub 暫時異常：不用處理。'];
+}
+
+function sendAlert_(code, n) {
+  var f = alertInfo_(code);
+  var txt = '【嘉義房租】雲端準時觸發失敗\n時間：' + Utilities.formatDate(new Date(), TZ, 'yyyy/MM/dd HH:mm') + '\nHTTP ' + code + '：' + WF + '（台灣 20:30 班；已重試 ' + n + ' 次）' +
+    '\n\n原因與處理：' + f[1] + '\n今天的提醒由 GitHub 20:30 備援班或隔天準時班補寄。';
+  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), '⚠️【嘉義房租】【雲端準時觸發】GitHub 呼叫失敗（HTTP ' + code + '），' + f[0], txt);
+}
+
+function testDispatch() {
+  var code = dispatch_({});
+  Logger.log(code === 204 ? 'HTTP 204 成功：1～2 分鐘內 GitHub Actions 會出現一筆 workflow_dispatch'
+    : '失敗：HTTP ' + code + '（-1＝沒設 GITHUB_TOKEN；401／403＝權杖錯或權限不足；404＝倉庫或檔名不對；422＝yml 尚未上傳新版）');
+}
+
+function installTrigger() {
+  var ts = ScriptApp.getProjectTriggers();
+  for (var i = 0; i < ts.length; i++) if (ts[i].getHandlerFunction() === 'dailyDispatch') ScriptApp.deleteTrigger(ts[i]);
+  ScriptApp.newTrigger('dailyDispatch').timeBased().atHour(20).nearMinute(30).everyDays(1).inTimezone(TZ).create();
+  Logger.log('已安裝每天 20:30（±15 分）觸發（dailyDispatch）');
+}

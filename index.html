@@ -1,5 +1,6 @@
 <!-- ═══════════════════════════════════════════════════════════
 ★★★【自我舉證表】index(11081808)（ＡＭ２５）
+　・★12220947 先修後報：暫存帳單「我已繳費」打勾後繳費日停在上一期（主帥 2026/12/22 09:42 第 7 點；Ｃ-148）——打勾自動帶今天、取消打勾清空、換帳單月份清掉上一期勾選與日期
 　・★11081808 主帥 2026/11/08 18:08 第 2 點：「我回答:保留原價1710元,未來要查帳,才知道某個月份曾經有優待房客少收費用。但中午我把【湯富傑】的水電瓦斯費點選【已收款】,卻顯示收取1710元,與實際金額1500元不符!!!請改成點選【已收款】按鈕後,除了原本的收帳日期讓我自由輸入,也要讓我自由輸入或網頁版自動套入1500元的功能。」→【水電帳單】頁歷史帳單向房客收款列之【已收款】按鈕：輸入收款日期後再輸入實收金額（自動帶入帳單原價－協助優待，可改），存 roomCollect[房].amount；按鈕顯示「已收款 MM-DD $實收（原價 $帳單）」；改為未收款時清除；舊紀錄未輸入者以應收顯示｜各房標籤與展開明細「合計」保留帳單原價｜【收租紀錄】簡易催收明細勾選列依 Ｃ-111 顯示折讓後金額並附原價（11/08 17:46 第 3 點漏改補齊）｜存檔欄位只新增 amount；已收、已結算旗標與日期邏輯不動
 　・★10260926 先修後報：哥弟結算信「（我多負責 1 元）」原寫死，改為金額為奇數才印（主帥 10/26 01:43 第 4 點）
 　・★10260926 先修後報：帳單暫存區選月份時一併重算「帳單產出日」；網路費月份選單補 onchange；水費產出日改回主帥 06/13 定案「帳單月份的5日」（主帥 10/26 01:43 第 3 點截圖 10251523）
@@ -769,7 +770,7 @@ td.tot{font-weight:900;color:var(--danger);background:#fff8f0;}
           <label style="display:flex;align-items:center;gap:.35rem;cursor:pointer;font-size:.85rem;">
             <input type="checkbox" id="draft-water-paid" onchange="_autoPaidDate('water');saveDraft()"> <b>我已繳費給自來水公司</b><div style="font-size:.7rem;color:var(--muted);font-weight:400;margin-left:1.4rem;">（這是「房東對外付款」，不是向房客收款）</div>
           </label>
-          <label style="font-size:.78rem;color:var(--muted);">📅 繳費日（實際繳費的日期；勾「我已繳費」時自動帶今天，可改）</label>
+          <label style="font-size:.78rem;color:var(--muted);">📅 繳費日（勾「我已繳費」自動帶今天；不是今天繳的請改成實際日期；換帳單月份會清掉上一期的日期）</label>
           <input type="date" id="draft-water-paiddate" onchange="saveDraft()" style="font-size:.8rem;padding:3px 6px;border:1px solid var(--border);border-radius:.35rem;width:100%;box-sizing:border-box;">
           <button class="btn bs sm" onclick="saveDraftBills('water')">💾 存入暫存清單（只存水費）</button>
         </div>
@@ -816,7 +817,7 @@ td.tot{font-weight:900;color:var(--danger);background:#fff8f0;}
         <label style="display:flex;align-items:center;gap:.35rem;cursor:pointer;font-size:.85rem;margin-top:.2rem;">
           <input type="checkbox" id="draft-elec-paid" onchange="_autoPaidDate('elec');saveDraft()"> <b>我已繳費給台電</b><div style="font-size:.7rem;color:var(--muted);font-weight:400;margin-left:1.4rem;">（這是「房東對外付款」，不是向房客收款）</div>
         </label>
-        <label style="font-size:.78rem;color:var(--muted);">📅 繳費日（實際繳費的日期；勾「我已繳費」時自動帶今天，可改）</label>
+        <label style="font-size:.78rem;color:var(--muted);">📅 繳費日（勾「我已繳費」自動帶今天；不是今天繳的請改成實際日期；換帳單月份會清掉上一期的日期）</label>
         <input type="date" id="draft-elec-paiddate" onchange="saveDraft()" style="font-size:.8rem;padding:3px 6px;border:1px solid var(--border);border-radius:.35rem;width:100%;box-sizing:border-box;">
         <button class="btn bs sm" style="margin-top:.35rem;" onclick="saveDraftBills('elec')">💾 存入暫存清單（只存電費）</button>
       </div>
@@ -859,7 +860,7 @@ td.tot{font-weight:900;color:var(--danger);background:#fff8f0;}
           <label style="display:flex;align-items:center;gap:.35rem;cursor:pointer;font-size:.85rem;">
             <input type="checkbox" id="draft-gas-paid" onchange="_autoPaidDate('gas');saveDraft()"> <b>我已繳費給欣嘉瓦斯</b><div style="font-size:.7rem;color:var(--muted);font-weight:400;margin-left:1.4rem;">（這是「房東對外付款」，不是向房客收款）</div>
           </label>
-          <label style="font-size:.78rem;color:var(--muted);">📅 繳費日（實際繳費的日期；勾「我已繳費」時自動帶今天，可改）</label>
+          <label style="font-size:.78rem;color:var(--muted);">📅 繳費日（勾「我已繳費」自動帶今天；不是今天繳的請改成實際日期；換帳單月份會清掉上一期的日期）</label>
           <input type="date" id="draft-gas-paiddate" onchange="saveDraft()" style="font-size:.8rem;padding:3px 6px;border:1px solid var(--border);border-radius:.35rem;width:100%;box-sizing:border-box;">
           <button class="btn bs sm" onclick="saveDraftBills('gas')">💾 存入暫存清單（只存瓦斯費）</button>
         </div>
@@ -2744,7 +2745,7 @@ window.guardRec = function(o, what){
 let myRoom       = null; // 房客：所在房間key
 // ── 【1-4】資料庫初始結構（新增欄位時在此調整）────────────────────
 // ★v12151139（主帥 2026/12/13 18:18 第 3 點）：匯出檔名改「科蓁房租備份_YYYYMMDD_HHMM_手動.json」（日期補零、24 小時制，依時間排序；與雲端備份「_雲端」區隔）
-window.APP_VER='v12151139'; // ★唯一版本來源：每次改版「只改這一行」，頁面標籤與匯出檔自動同步
+window.APP_VER='v12220947'; // ★唯一版本來源：每次改版「只改這一行」，頁面標籤與匯出檔自動同步
 document.addEventListener('DOMContentLoaded',function(){var vt=document.getElementById('ver-tag');if(vt)vt.textContent=window.APP_VER;});
 let DB = { tenants:{}, utilBills:[], rentRecords:[], checkouts:[], announces:[], repairs:[], tapoSettings:{}, formerTenants:[], photoNotes:[], postalAccount:{}, landlordStay:{}, aiKnowledge:'', aiKnowledgeDB:[], mailRecords:[], lockBatteryRecords:[], loginLog:[], rentPause:{}, landlordSettlements:[], lastUtilBills:{water:0, elec:0, gas:0}, taxRecords:{houseTax:{amount:4292,paidDate:'',note:''},landTax:{amount:500,paidDate:'',note:''},stampTax:{amount:1427,paidDate:'2026-05-25',note:'嘉義市稅務局印花稅專屬櫃檯繳清'}}, inheritanceLog:[], maintenanceRecords:[], maintenanceLog:[], maintenanceReserveLog:[], defaultNetFee:1409, netBaseMonth:'202603', netSettledMonths:[], settlements:[], preBills:[], draftBills:[], taxReserveLog:[], brotherEmail:'', notifyBrother:false, notifyTenant:false, bsOddOwner:'all', reserveProfile:{}, maintenanceDueSent:{}, leaseExpirySent:{}, rentReceiptSent:{}, reserveReportSent:{}, reserveAutoLog:[], billWorkingState:null, rentContracts:[], rentPayments:[], rentOverdueSent:{} }; /* ★09210142 房缺-05 */
 let _ejsOk = false;
@@ -3628,9 +3629,24 @@ window.renderDraftBills = function(){
   }).join('');
   _fillDraftPeriodPick();
 };
-window._autoPaidDate = function(k){   // ★10120158 勾「我已繳費」時繳費日未填則自動帶今天（本地日期，Ｚ３；可改）（主帥 10/12 01:58 第 3 點；Ｃ-77）
+window._paidDateStale = function(k,v){   // ★12220947 繳費日是否為別期留下的：早於本期帳單月份 1 日，或晚於該月起 2 個月（雙月帳單）＝別期
+  const mm=document.getElementById('draft-'+k+'-month')?.value||''; if(!v||!mm) return false;
+  const M=parseInt(mm,10); if(!(M>=1&&M<=12)) return false;
+  const now=new Date(), y=now.getFullYear()-((M>now.getMonth()+2)?1:0);   // 跨年推前一年，同 estimateBillDates
+  const p=n=>String(n).padStart(2,'0'), e=new Date(y,M+1,1);
+  return v < y+'-'+p(M)+'-01' || v >= e.getFullYear()+'-'+p(e.getMonth()+1)+'-01';
+};
+window._autoPaidDate = function(k){   // ★10120158 勾「我已繳費」自動帶今天（本地日期，Ｚ３；可改）（主帥 10/12 01:58 第 3 點；Ｃ-77）｜★12220947 先修後報：原只在欄位空白時才帶，上期日期留著就永遠不更新（主帥 2026/12/22 09:42 第 7 點；Ｃ-148）
   const cb=document.getElementById('draft-'+k+'-paid'), d=document.getElementById('draft-'+k+'-paiddate'); if(!cb||!d) return;
-  if(cb.checked && !d.value){ const t=new Date(); d.value=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'); }
+  if(!cb.checked){ d.value=''; return; }   // 取消打勾＝未繳，清空繳費日；重新打勾即帶今天
+  if(!d.value || window._paidDateStale(k,d.value)){ const t=new Date(); d.value=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'); }
+};
+window._resetPaidOnMonth = function(k){   // ★12220947 換帳單月份時：該期已存暫存→帶回存檔之勾選與繳費日；未存→清掉別期留下的勾選與日期（Ｃ-148）
+  const cb=document.getElementById('draft-'+k+'-paid'), d=document.getElementById('draft-'+k+'-paiddate'), mm=document.getElementById('draft-'+k+'-month')?.value||''; if(!cb||!d||!mm) return;
+  const M=parseInt(mm,10), now=new Date(), y=now.getFullYear()-((M>now.getMonth()+2)?1:0);
+  const b=(DB.draftBills||[]).find(x=>x.kind===k && ''+x.period===''+y+String(M).padStart(2,'0'));
+  if(b){ cb.checked=!!b.paid; d.value=b.paidDate||''; return; }
+  if(!d.value || window._paidDateStale(k,d.value)){ cb.checked=false; d.value=''; }
 };
 window.editDraftBill = function(id){
   const b=(DB.draftBills||[]).find(x=>x.id===id); if(!b) return;
@@ -5982,6 +5998,7 @@ window.onBillMonthChange = function(kind){
     sv('draft-'+kind+'-start', est.start);
     sv('draft-'+kind+'-end',   est.end);
     sv('draft-'+kind+'-due',   est.due);
+    window._resetPaidOnMonth(kind);   // ★12220947 上期的「我已繳費」與繳費日不帶到新一期（Ｃ-148）
     sv('draft-'+kind+'-issue', estIssueDate(kind, est.end, mm));   // ★10260926 先修後報：帳單產出日隨帳單月份重算（主帥 10/26 01:43 第 3 點截圖）
   } else {
     sv('draft-net-issue', estIssueDate('net','', mm));   // ★10260926 同上：網路費選月份即重算產出日（原無 onchange，10月仍顯示 06/13）
