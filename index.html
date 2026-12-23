@@ -1,5 +1,6 @@
 <!-- ═══════════════════════════════════════════════════════════
 ★★★【自我舉證表】index(11081808)（ＡＭ２５）
+　・★12240332 先修後報（股票PRO 12240205 第三節「取前一筆要核對日期」同型自查；Ｃ-154）：①水電帳單輸入到一半，切到別頁或重開網頁，本期度數與金額會不見（上期度數自動帶入時把暫存內容蓋成空白）→ 先帶上期度數、不寫暫存，再還原 ②【本期帳單資訊】的期別只管水電瓦斯（兩個月一期、偶數月），改依「最新一期已存帳單＋2 個月」（原用當月，1 月會變成 202701）；網路費每月一期，在【帳單暫存區】另一列③已存檔的那一期不再留在輸入欄 ④退租結算「帶入上期帳單」改依期別取最新一期（原取第一筆），並顯示期別 ⑤【帳單暫存區】網路費月份：上個月那筆已存入清單者，自動換成當月（原本停在上次的月份，再按存入會蓋掉上個月那筆；主帥 2026/12/24 03:32 第 2 點「網路費帳單是每個月都有」）；1 月時水費、瓦斯預設月份由 00 改 12；計費公式沒有改
 　・★12232306 哥弟結算加「房客轉帳水電費」把關（主帥 2026/12/23 23:06 第 3 點 b：「突然想到,若房客都還沒轉帳水電費給我,當然也就無法進行我寄給我弟的通知信和實際轉帳金額」；Ｃ-150）：自動套入後先顯示房客轉帳狀態；有人沒轉帳時，產生給弟的明細、標記已轉帳兩個按鈕會先擋下提醒；金額計算沒有改
 　・★12220947 先修後報：暫存帳單「我已繳費」打勾後繳費日停在上一期（主帥 2026/12/22 09:42 第 7 點；Ｃ-148）——打勾自動帶今天、取消打勾清空、換帳單月份清掉上一期勾選與日期
 　・★11081808 主帥 2026/11/08 18:08 第 2 點：「我回答:保留原價1710元,未來要查帳,才知道某個月份曾經有優待房客少收費用。但中午我把【湯富傑】的水電瓦斯費點選【已收款】,卻顯示收取1710元,與實際金額1500元不符!!!請改成點選【已收款】按鈕後,除了原本的收帳日期讓我自由輸入,也要讓我自由輸入或網頁版自動套入1500元的功能。」→【水電帳單】頁歷史帳單向房客收款列之【已收款】按鈕：輸入收款日期後再輸入實收金額（自動帶入帳單原價－協助優待，可改），存 roomCollect[房].amount；按鈕顯示「已收款 MM-DD $實收（原價 $帳單）」；改為未收款時清除；舊紀錄未輸入者以應收顯示｜各房標籤與展開明細「合計」保留帳單原價｜【收租紀錄】簡易催收明細勾選列依 Ｃ-111 顯示折讓後金額並附原價（11/08 17:46 第 3 點漏改補齊）｜存檔欄位只新增 amount；已收、已結算旗標與日期邏輯不動
@@ -2747,7 +2748,7 @@ window.guardRec = function(o, what){
 let myRoom       = null; // 房客：所在房間key
 // ── 【1-4】資料庫初始結構（新增欄位時在此調整）────────────────────
 // ★v12151139（主帥 2026/12/13 18:18 第 3 點）：匯出檔名改「科蓁房租備份_YYYYMMDD_HHMM_手動.json」（日期補零、24 小時制，依時間排序；與雲端備份「_雲端」區隔）
-window.APP_VER='v12232306'; // ★唯一版本來源：每次改版「只改這一行」，頁面標籤與匯出檔自動同步
+window.APP_VER='v12240332'; // ★唯一版本來源：每次改版「只改這一行」，頁面標籤與匯出檔自動同步
 document.addEventListener('DOMContentLoaded',function(){var vt=document.getElementById('ver-tag');if(vt)vt.textContent=window.APP_VER;});
 let DB = { tenants:{}, utilBills:[], rentRecords:[], checkouts:[], announces:[], repairs:[], tapoSettings:{}, formerTenants:[], photoNotes:[], postalAccount:{}, landlordStay:{}, aiKnowledge:'', aiKnowledgeDB:[], mailRecords:[], lockBatteryRecords:[], loginLog:[], rentPause:{}, landlordSettlements:[], lastUtilBills:{water:0, elec:0, gas:0}, taxRecords:{houseTax:{amount:4292,paidDate:'',note:''},landTax:{amount:500,paidDate:'',note:''},stampTax:{amount:1427,paidDate:'2026-05-25',note:'嘉義市稅務局印花稅專屬櫃檯繳清'}}, inheritanceLog:[], maintenanceRecords:[], maintenanceLog:[], maintenanceReserveLog:[], defaultNetFee:1409, netBaseMonth:'202603', netSettledMonths:[], settlements:[], preBills:[], draftBills:[], taxReserveLog:[], brotherEmail:'', notifyBrother:false, notifyTenant:false, bsOddOwner:'all', reserveProfile:{}, maintenanceDueSent:{}, leaseExpirySent:{}, rentReceiptSent:{}, reserveReportSent:{}, reserveAutoLog:[], billWorkingState:null, rentContracts:[], rentPayments:[], rentOverdueSent:{} }; /* ★09210142 房缺-05 */
 let _ejsOk = false;
@@ -4414,6 +4415,22 @@ window.saveWorkingState=function(){
   if(_wsTimer)clearTimeout(_wsTimer);
   _wsTimer=setTimeout(function(){ if(window.saveLandlordData) saveLandlordData(); }, 1200);
 };
+/* ★12240332 Ｃ-154：取「上一期」一律依期別，不依陣列順序 */
+window._latestBill=function(f){ return (DB.utilBills||[]).filter(b=>b&&/^\d{6}$/.test(''+b.period)&&(!f||f(b))).sort((a,b)=>(''+b.period).localeCompare(''+a.period))[0]||null; };
+window._nextPeriod=function(){   // 下一期＝最新一期已存帳單＋2 個月；計費起迄仍由 autoFillDates 依期別帶入（主帥 2026/03/30 04:27 第 2 點）
+  const b=window._latestBill(); if(!b) return '';
+  const d=new Date(+(''+b.period).slice(0,4), +(''+b.period).slice(4,6)+1, 1);
+  return ''+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0');
+};
+window._wsUseful=function(ws){   // 暫存內容有沒有「還沒存成正式帳單」的輸入；只有空殼、或與已存帳單相同者不還原
+  if(!ws) return false;
+  const mc=r=>((ws.meters||{})[r]||{}).curr||'', mp=r=>((ws.meters||{})[r]||{}).prev||'', hasC=ROOMS.some(r=>mc(r)!=='');
+  if(!hasC && !['water','elec','gas','kwh','note'].some(k=>(''+(ws[k]||''))!=='')) return false;
+  const b=(DB.utilBills||[]).find(x=>''+x.period===''+ws.period); if(!b) return true;
+  const md=b.meterData||{};
+  if(!hasC && ROOMS.some(r=>md[r]&&+md[r].curr>0&&+md[r].curr!==+md[r].prev&&+mp(r)===+md[r].curr)) return false;   // 存檔後留下的舊金額
+  return !(+ws.elec===+b.elecTotal && +ws.water===+b.waterTotal && +ws.gas===+b.gasTotal && ROOMS.every(r=>mc(r)===''||+mc(r)===+((md[r]||{}).curr||0)));
+};
 window.restoreWorkingState=function(){
   const ws=DB.billWorkingState; if(!ws) return;
   _restoringWS=true;
@@ -4474,12 +4491,17 @@ window.initU = function(){
       <input type="text" id="pnote-${r}" placeholder="${t.name||RL[r]}">
     </div>`;
   });
-  _carryPrevMeters();
-  restoreWorkingState();
+  _restoringWS=true; try{ _carryPrevMeters(); }finally{ _restoringWS=false; }   // ★12240332 Ｃ-154：原本這一步會觸發存暫存，把輸入到一半的內容蓋成空白
+  if(window._wsUseful(DB.billWorkingState)) restoreWorkingState();
+  else {
+    DB.billWorkingState=null;
+    const _p=document.getElementById('u-period').value.trim();
+    if(_p && (DB.utilBills||[]).some(b=>''+b.period===_p)) ['u-period','u-start','u-end','u-water','u-elec','u-gas','u-total-kwh','u-kwh-price','u-note','u-pub-bro','u-pub-big'].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=''; });   // 這一期已存檔 → 換成下一期的空白表
+  }
   // 初始化日期（若還沒填）
   if(!document.getElementById('u-period').value){
-    const n=new Date();
-    document.getElementById('u-period').value=`${n.getFullYear()}${String(n.getMonth()+1).padStart(2,'0')}`;
+    const n=new Date(), nb=window._nextPeriod();   // ★12240332：依最新一期帳單推下一期；沒有任何帳單才用當月
+    document.getElementById('u-period').value=nb||`${n.getFullYear()}${String(n.getMonth()+1).padStart(2,'0')}`;
     autoFillDates();
   }
   // 還原房東入住資料（問題7）
@@ -5529,15 +5551,15 @@ window.fillCO = function(){
   document.getElementById('co-rent').value=t.rent||0;
   document.getElementById('co-deposit').value=t.deposit||0;
   if(DB.utilBills.length>0){
-    const lb=DB.utilBills[0];
-    if(lb.rooms&&lb.rooms[r]){
+    const lb=window._latestBill(b=>b.rooms&&b.rooms[r]);   // ★12240332 Ｃ-154：依期別取最新一期（原取陣列第一筆）
+    if(lb){
       const lr=lb.rooms[r];
       document.getElementById('co-le').value=(lr.acFee||0)+(lr.sharedElec||0);
       document.getElementById('co-lw').value=lr.water||0;
       document.getElementById('co-lg').value=lr.gas||0;
       const ds=new Date(lb.dateStart),de=new Date(lb.dateEnd);
       document.getElementById('co-ld').value=(Math.round((de-ds)/86400000)+1)||60;   // ★10051759 乙-7：計費天數含頭尾（與 calcU 同法），原少算 1 天致退租日均費率偏高
-      toast('已帶入上期帳單 ✓');
+      toast('已帶入 '+lb.period+' 期帳單 ✓');
     }
   }
   calcCO();
@@ -7154,7 +7176,7 @@ window.loadDraftState = function(){
     const sc=(id,v)=>{const el=document.getElementById(id);if(el)el.checked=v||false;};
     const _td = new Date();
     const _cm = _td.getMonth()+1;
-    const _bm = String(_cm%2===0 ? _cm : _cm-1).padStart(2,'0');
+    const _bm = String(_cm%2===0 ? _cm : (_cm===1 ? 12 : _cm-1)).padStart(2,'0');   // ★12240332：1 月的上一個偶數月是 12 月（原本變成 00）
     // 繳費期限預設：帳單月份的指定日（水21/瓦斯20/電28）
     const dueDefault=(mm,day)=> mm ? `${_td.getFullYear()}-${mm}-${String(day).padStart(2,'0')}` : '';
     // 💧 水費
@@ -7196,11 +7218,15 @@ window.loadDraftState = function(){
     sv('draft-gas-paiddate', d.gasPaidDate);
     // 🌐 網路費：月份自動帶當月；25日信用卡自動扣款、自動視為已繳、無手動勾
     const _autoMonth = String(_td.getMonth()+1).padStart(2,'0');
+    // ★12240332 Ｃ-154：網路費每月一期。上次那個月已存入清單 → 換成當月；還沒存入 → 保留（主帥 2026/12/24 03:32 第 2 點）
+    const _nIss=estIssueDate('net','', d.netMonth), _nPer=_nIss.slice(0,7).replace('-','');
+    const _nDone=!!d.netMonth && +d.netMonth!==_cm && (DB.draftBills||[]).some(b=>b.kind==='net' && ''+b.period===_nPer);
+    if(_nDone){ d.netMonth=_autoMonth; d.netIssue=''; d.net=''; }
     sv('draft-net-month', d.netMonth || _autoMonth);
     sv('draft-net', d.net || String(DB.defaultNetFee||1409));
     const _dfDisp=document.getElementById('default-net-fee-display');
     if(_dfDisp) _dfDisp.textContent=(DB.defaultNetFee||1409).toLocaleString();
-    sv('draft-net-issue', d.netIssue || estIssueDate('net','', d.netMonth));
+    sv('draft-net-issue', d.netIssue || estIssueDate('net','', d.netMonth || _autoMonth));
     sv('draft-note',d.note);
     const el=document.getElementById('draft-saved-at');
     if(el&&d.savedAt) el.textContent='💾 上次暫存：'+d.savedAt;
