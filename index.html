@@ -1,5 +1,6 @@
 <!-- ═══════════════════════════════════════════════════════════
 ★★★【自我舉證表】index(11081808)（ＡＭ２５）
+　・★12232306 哥弟結算加「房客轉帳水電費」把關（主帥 2026/12/23 23:06 第 3 點 b：「突然想到,若房客都還沒轉帳水電費給我,當然也就無法進行我寄給我弟的通知信和實際轉帳金額」；Ｃ-150）：自動套入後先顯示房客轉帳狀態；有人沒轉帳時，產生給弟的明細、標記已轉帳兩個按鈕會先擋下提醒；金額計算沒有改
 　・★12220947 先修後報：暫存帳單「我已繳費」打勾後繳費日停在上一期（主帥 2026/12/22 09:42 第 7 點；Ｃ-148）——打勾自動帶今天、取消打勾清空、換帳單月份清掉上一期勾選與日期
 　・★11081808 主帥 2026/11/08 18:08 第 2 點：「我回答:保留原價1710元,未來要查帳,才知道某個月份曾經有優待房客少收費用。但中午我把【湯富傑】的水電瓦斯費點選【已收款】,卻顯示收取1710元,與實際金額1500元不符!!!請改成點選【已收款】按鈕後,除了原本的收帳日期讓我自由輸入,也要讓我自由輸入或網頁版自動套入1500元的功能。」→【水電帳單】頁歷史帳單向房客收款列之【已收款】按鈕：輸入收款日期後再輸入實收金額（自動帶入帳單原價－協助優待，可改），存 roomCollect[房].amount；按鈕顯示「已收款 MM-DD $實收（原價 $帳單）」；改為未收款時清除；舊紀錄未輸入者以應收顯示｜各房標籤與展開明細「合計」保留帳單原價｜【收租紀錄】簡易催收明細勾選列依 Ｃ-111 顯示折讓後金額並附原價（11/08 17:46 第 3 點漏改補齊）｜存檔欄位只新增 amount；已收、已結算旗標與日期邏輯不動
 　・★10260926 先修後報：哥弟結算信「（我多負責 1 元）」原寫死，改為金額為奇數才印（主帥 10/26 01:43 第 4 點）
@@ -2197,7 +2198,8 @@ td.tot{font-weight:900;color:var(--danger);background:#fff8f0;}
     <div class="gap" style="margin-top:.35rem;">
       <button class="btn bp" onclick="bsAutoFill3()" style="width:100%;">🔄 從帳單／收租自動套入（弟代墊·零頭·公共電費·房租）</button>
     </div>
-<div class="step-note" style="margin-top:.45rem;">每月給弟結算：1.先到「💰 收租紀錄」的入帳紀錄簿補登本月房租。　2.偶數月先完成「💡 水電帳單」本期儲存與房客收款登記。　3.按上方【🔄 從帳單／收租自動套入】。　4.往下核對「📊 結算結果」的轉帳金額，再依那裡的步驟寄信、轉帳、標記。</div>
+    <div id="bs-gate" style="display:none;margin-top:.45rem;padding:.55rem .7rem;border-radius:.6rem;font-size:.88rem;font-weight:700;line-height:1.7;"></div>
+<div class="step-note" style="margin-top:.45rem;">每月給弟結算：1.先到「💰 收租紀錄」的入帳紀錄簿補登本月房租。　2.偶數月先完成「💡 水電帳單」本期儲存與房客收款登記（房客都轉帳了，才寄信、轉帳給弟；還沒收齊時這裡會擋下提醒）。　3.按上方【🔄 從帳單／收租自動套入】。　4.往下核對「📊 結算結果」的轉帳金額，再依那裡的步驟寄信、轉帳、標記。</div>
     <div class="card" style="border:1.5px solid var(--accent);margin-top:.5rem;padding:.7rem;">
       <div style="font-weight:800;font-size:.88rem;margin-bottom:.35rem;">⑤ 其他共同費用（哥弟各半，哥ceil多1；如排水器、插座、電話費）</div>
       <div class="form-row c2">
@@ -2745,7 +2747,7 @@ window.guardRec = function(o, what){
 let myRoom       = null; // 房客：所在房間key
 // ── 【1-4】資料庫初始結構（新增欄位時在此調整）────────────────────
 // ★v12151139（主帥 2026/12/13 18:18 第 3 點）：匯出檔名改「科蓁房租備份_YYYYMMDD_HHMM_手動.json」（日期補零、24 小時制，依時間排序；與雲端備份「_雲端」區隔）
-window.APP_VER='v12220947'; // ★唯一版本來源：每次改版「只改這一行」，頁面標籤與匯出檔自動同步
+window.APP_VER='v12232306'; // ★唯一版本來源：每次改版「只改這一行」，頁面標籤與匯出檔自動同步
 document.addEventListener('DOMContentLoaded',function(){var vt=document.getElementById('ver-tag');if(vt)vt.textContent=window.APP_VER;});
 let DB = { tenants:{}, utilBills:[], rentRecords:[], checkouts:[], announces:[], repairs:[], tapoSettings:{}, formerTenants:[], photoNotes:[], postalAccount:{}, landlordStay:{}, aiKnowledge:'', aiKnowledgeDB:[], mailRecords:[], lockBatteryRecords:[], loginLog:[], rentPause:{}, landlordSettlements:[], lastUtilBills:{water:0, elec:0, gas:0}, taxRecords:{houseTax:{amount:4292,paidDate:'',note:''},landTax:{amount:500,paidDate:'',note:''},stampTax:{amount:1427,paidDate:'2026-05-25',note:'嘉義市稅務局印花稅專屬櫃檯繳清'}}, inheritanceLog:[], maintenanceRecords:[], maintenanceLog:[], maintenanceReserveLog:[], defaultNetFee:1409, netBaseMonth:'202603', netSettledMonths:[], settlements:[], preBills:[], draftBills:[], taxReserveLog:[], brotherEmail:'', notifyBrother:false, notifyTenant:false, bsOddOwner:'all', reserveProfile:{}, maintenanceDueSent:{}, leaseExpirySent:{}, rentReceiptSent:{}, reserveReportSent:{}, reserveAutoLog:[], billWorkingState:null, rentContracts:[], rentPayments:[], rentOverdueSent:{} }; /* ★09210142 房缺-05 */
 let _ejsOk = false;
@@ -6290,6 +6292,7 @@ window.bsSetNetBase = async function(){
 window.bsMarkSettledNow = async function(){
   const c=window._bsCalc;
   if(!c){ toast('請先按「從帳單／收租自動套入」產生結算內容'); return; }
+  if(!window._gateOK('標記已轉帳給弟')) return;   // ★12232306 Ｃ-150
   const f=n=>Math.round(n).toLocaleString();
   const _today=window.todayLocal();
   const _tdate=prompt('請輸入「實際轉帳日期」（YYYY-MM-DD），系統會自動寫入轉帳紀錄簿：', _today);
@@ -6606,6 +6609,34 @@ window._healBxSettled=function(){
   let n=0; (DB.utilBills||[]).forEach(function(b){ if(b && !b.bxSettled && per.has(String(b.period||''))){ b.bxSettled=true; n++; } });
   return n;
 };
+/* ★12232306 Ｃ-150（主帥 2026/12/23 23:06 第 3 點 b）：房客還沒轉帳水電費，就不能寄信、轉帳給弟。「已收」與收款日期都有才算收到 */
+window._utilUnpaid = function(){
+  const base=window.billBase(), out=[];
+  (DB.utilBills||[]).forEach(function(b){
+    if(b.bxSettled || String(b.period||'')<base) return;
+    const rc=b.roomCollect||{};
+    const rs=ROOMS.filter(function(r){ const u=(b.rooms||{})[r]; return u && (+u.total||0)>0 && !((rc[r]||{}).paid && (rc[r]||{}).date); });
+    if(rs.length) out.push({period:String(b.period||''), rooms:rs});
+  });
+  return out.sort(function(a,b){ return a.period.localeCompare(b.period); });
+};
+window._gateText = function(u){ return u.map(function(x){ return '・'+x.period+' 期：'+x.rooms.map(function(r){ return RL[r]||r; }).join('、'); }).join('\n'); };
+window._gateOK = function(act){
+  const u=window._utilUnpaid(); if(!u.length) return true;
+  return confirm('⛔ 房客還沒轉帳水電費：\n'+window._gateText(u)+'\n\n等房客都轉帳、並在【水電帳單】歷史帳單按【已收款】登記後，再寄信、轉帳給弟。\n\n仍要'+act+'嗎？（一般請按「取消」）');
+};
+window._renderSettleGate = function(){
+  const el=document.getElementById('bs-gate'); if(!el) return;
+  const u=window._utilUnpaid(), base=window.billBase();
+  const open=(DB.utilBills||[]).filter(function(b){ return !b.bxSettled && String(b.period||'')>=base; });
+  let t='', bad=false;
+  if(u.length){ bad=true; t='⛔ 房客還沒轉帳水電費，先不要寄信、轉帳給弟：\n'+window._gateText(u); }
+  else if(open.length){ t='✅ 房客水電費都已收到，可以結算：'+open.map(function(b){ const rc=b.roomCollect||{}; return b.period+' 期 '+Object.keys(rc).map(function(r){ return (RL[r]||r)+' '+(rc[r].date||''); }).join('、'); }).join('；'); }
+  else { const l=(DB.broTransfers||[]).filter(function(x){ return x.kind==='結算款'; }).sort(function(a,b){ return String(a.date).localeCompare(String(b.date)); }).pop();
+    t='ℹ️ 水電帳單都已與弟結算'+(l?'；最近一次：'+l.date+' 轉帳 '+(+l.amount||0).toLocaleString()+' 元':''); }
+  el.style.display='block'; el.style.whiteSpace='pre-line'; el.textContent=t;
+  el.style.background=bad?'#fdecea':'#eef9f0'; el.style.border='1.5px solid '+(bad?'#d93025':'#8fd19e');
+};
 window.bsAutoFill3 = function(silent){
   try{ window._healBxSettled(); }catch(e){}
   const bills = DB.utilBills||[];
@@ -6696,6 +6727,7 @@ window.bsAutoFill3 = function(silent){
     DB.bsPaidBack=_bt.amount; DB.bsPaidDate=_bt.dateTxt;
   }
   if(window.calcBroSettle) calcBroSettle();
+  window._renderSettleGate();   // ★12232306 Ｃ-150
   if(!silent) toast('已自動套入：弟代墊'+adv.toLocaleString()+'／零頭'+odd+'／公共電費(弟'+pubBro+' 哥'+pubBig+')／房租'+rent.toLocaleString()+'／網路'+netMonths+'期×'+fee+'＝'+(netMonths*fee).toLocaleString()+'。已還請手填。★請核對是否為本次結算範圍。');
 };
 window.bsNetSync = function(){
@@ -6747,6 +6779,7 @@ window.calcBroSettle = function(){
 };
 window.genBroGmail = function(){
   if(!window._bsCalc){ toast('請先輸入數字計算'); return; }
+  if(!window._gateOK('產生給弟的明細')) return;   // ★12232306 Ｃ-150
   const c=window._bsCalc, f=n=>Math.round(n).toLocaleString();
   const D=window._bsDetail||{rentLines:[],pubLines:[],netMonths:[],cutoff:'',unassigned:[]};
   const fee=DB.defaultNetFee||1409;

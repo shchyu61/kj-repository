@@ -3,6 +3,7 @@
 """
 ★★★【自我舉證表】rental_cloud_notify(10040436).py（ＡＭ２５）
 　・★12142359 甲＋案（主帥 2026/12/14 23:09 第 3 點 b「我只有一個重點,不要造成股票PRO版的設定和排程失效,或造成兩個專案版AI的設定互相衝突,造成2個專案版都失效。」；主帥 2026/12/14 23:59 第 2 點選甲＋：「採用你的建議,我選甲＋（建議）。」）：房租自己的 Apps Script 每天 20:30（±15 分）以 workflow_dispatch 帶 cron 輸入觸發 → 視同排程班（一天只執行一次、連續天數照算）；手動 Run workflow（不帶 cron）照舊不算排程班
+　・★12232306 結算日提醒信先看房客有沒有轉帳水電費（主帥 2026/12/23 23:06 第 3 點 b：「突然想到,若房客都還沒轉帳水電費給我,當然也就無法進行我寄給我弟的通知信和實際轉帳金額」；Ｃ-150）：每月結算日仍寄 1 封，內容依雲端資料分四種——房客未轉帳／本期帳單未存檔→「先不要轉帳給弟」；都已收到→照舊請結算；本月已結算→「不用再轉」。日期、班次、封數都沒有改
 　・★12151139 機車汰換補助查詢改由雲端程式寄 Gmail（主帥 2026/12/15 11:39 第 3 點選甲：「當然要採用你的建議,我選甲案啊!」；12/08 14:13「寄發gmail通知信給我」）：每月 15 日與月底之準時班讀嘉義市環保局網站，標題含「機車」者列出標題、日期、網址寄 NOTIFY_TO；同日只查一次；讀取失敗當天寄查詢失敗信；Claude 排程任務同批停用
 　・★12131818（主帥 2026/12/13 18:18 第 2 點「好,請改成只寄一個檔案就好。」、第 3 點備份檔名區隔）：雲端備份只寄 1 個附檔——即時登入紀錄（loginLog/data）併入主檔 loginLog 欄；附檔改名「科蓁房租備份_YYYYMMDD_HHMM_雲端.json」（網頁手動匯出為「_手動」）
 　・★10211758 先修後報（主帥 2026/10/21 17:19 第 3 點：10/20 16:46 收到結算日提醒信，信尾寫「20:30 提醒」）：09262351 丁案、09301845 甲案後漏改——結算日提醒信尾註與第⑤項說明改「由當天第一個準時排程班寄出」、睡眠時段補寄訊息改「下次準時排程班」；邏輯、常數、排程零變動（F-01、F-02 未動）
@@ -84,7 +85,7 @@ GMAIL_ACCOUNT  = os.environ.get('GMAIL_ACCOUNT', '').strip()
 GMAIL_PASSWORD = os.environ.get('GMAIL_PASSWORD', '').strip()
 NOTIFY_TO      = os.environ.get('NOTIFY_TO', '').strip() or GMAIL_ACCOUNT
 
-SCRIPT_VERSION = '12151139'   # 鐵律AA：全檔唯一版本識別處，須＝檔名括號時間戳（★10051623 丙-1：註解自下一行歸位）
+SCRIPT_VERSION = '12232306'   # 鐵律AA：全檔唯一版本識別處，須＝檔名括號時間戳（★10051623 丙-1：註解自下一行歸位）
 EVENT = os.environ.get('GITHUB_EVENT_NAME', '')   # ★09280929 N-11：GitHub 預設環境變數（schedule＝排程班；workflow_dispatch＝手動 Run workflow；本機執行為空）
 DISPATCH_CRON = os.environ.get('DISPATCH_CRON', '').strip()   # ★12142359 甲＋案：房租 Apps Script 準時觸發帶入之排程字串（手動 Run workflow 為空）
 SCHEDULED = (EVENT == 'schedule') or (EVENT == 'workflow_dispatch' and bool(DISPATCH_CRON))   # ★09280929 N-11 排程班判定；★12142359 準時觸發（帶 cron）視同排程班
@@ -499,6 +500,35 @@ def mark_settled(db, c, today):
                  'broTransfers': bts})
 
 
+def util_unpaid(db):
+    """★12232306 Ｃ-150：未與弟結算的水電帳單中，還沒收到錢的房客（「已收」旗標與收款日期都有才算收到）→ [(期別, [房名…])]"""
+    bbase = str(db.get('billBaseMonth') or '202602'); out = []
+    for b in db.get('utilBills') or []:
+        if b.get('bxSettled') or str(b.get('period') or '') < bbase: continue
+        rc = b.get('roomCollect') or {}
+        rooms = [RL.get(r, r) for r, u in sorted((b.get('rooms') or {}).items())
+                 if '房東' not in r and int((u or {}).get('total') or 0) > 0
+                 and not ((rc.get(r) or {}).get('paid') and (rc.get(r) or {}).get('date'))]
+        if rooms: out.append((str(b.get('period') or ''), rooms))
+    return sorted(out)
+
+
+def settle_state(db, today):
+    """★12232306 Ｃ-150、Ｃ-151：結算日當天的狀態 → (狀態, 內容)；done 已結算／nobill 本期帳單未存檔／unpaid 房客未轉帳／ready 可結算"""
+    ym = f'{today.year}{today.month:02d}'
+    bill = next((b for b in (db.get('utilBills') or []) if str(b.get('period') or '') == ym), None)
+    st = next((s for s in reversed(db.get('settlements') or []) if ym in [str(x) for x in (s.get('netMonths') or [])]), None)
+    if st and (bill is None or bill.get('bxSettled')):
+        tr = next((x for x in (db.get('broTransfers') or []) if str(x.get('autoFrom') or '') == str(st.get('id'))), {})
+        return 'done', f"{tr.get('date') or str(st.get('at') or '')[:10]} 已轉帳給弟 {int(tr.get('amount') or st.get('transfer') or 0):,} 元"
+    un = util_unpaid(db)
+    if un:
+        return 'unpaid', '\n'.join(f"・{p} 期：{'、'.join(r)}" for p, r in un)
+    if today.month % 2 == 0 and bill is None:
+        return 'nobill', f'・{ym} 期水電帳單還沒有在網頁存檔'
+    return 'ready', ''
+
+
 def check_monthly_settle(db, today=None):
     """⑤ 哥弟結算日提醒（★09230308 主帥裁示 P3-8 方案 A：只寄提醒、不自動結算、不寫結算單）
     結算日＝奇數月 15 日／偶數月 20 日（若最後一位房客收租日＋1 更晚，取較晚者）。
@@ -511,6 +541,20 @@ def check_monthly_settle(db, today=None):
     odd = (today.month % 2 == 1)
     what = ('本月為奇數月：只有網路費（中華電信每月 13 日寄電子帳單，已過 2 天緩衝）。' if odd
             else '本月為偶數月：含水、電、瓦斯帳單（台電、台水、瓦斯最後應繳日 19 日已過）。')
+    state, info = settle_state(db, today)   # ★12232306 Ｃ-150、Ｃ-151
+    ymt = f'{today.year}年{today.month}月'
+    if state != 'ready':
+        subj, msg = {
+            'done': (f'✅ 哥弟結算已完成（{ymt}）：不用再轉帳給弟', f'{info}。\n本月不用再結算，也不用再轉帳。'),
+            'unpaid': (f'⏸️ 今天是哥弟結算日（{ymt}）：房客還沒轉帳水電費，先不要轉帳給弟',
+                       f'下列房客的水電費還沒登記收款：\n{info}\n\n請先等房客轉帳，並在網頁【水電帳單】→ 歷史帳單按【已收款】登記；都收到後，再寄通知信、轉帳給弟。'),
+            'nobill': (f'⏸️ 今天是哥弟結算日（{ymt}）：本期水電帳單還沒存檔，先不要轉帳給弟',
+                       f'{info}\n\n順序：存水電帳單 → Line 通知房客 → 房客轉帳 → 寄通知信、轉帳給弟。'),
+        }[state]
+        try:
+            send_mail(subj, f'今天（{today.month}/{today.day}）是哥弟結算日。\n\n{msg}\n\n—— 嘉義房租雲端通知（奇數月 15 日、偶數月 20 日提醒）'); return 1
+        except Exception as e:
+            print(f'  ⚠️ 結算日提醒寄送失敗: {e}'); return 0
     body = (f'今天（{today.month}/{today.day}）是哥弟結算日。\n{what}\n\n'
             '請開啟房租網頁 → 🔑 房東專區 → 房東課（哥弟結算）→ 按「自動套入」，\n'
             '產生給弟的通知信與轉帳金額，確認後儘快轉帳給弟。\n\n'
