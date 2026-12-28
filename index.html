@@ -1,5 +1,6 @@
 <!-- ═══════════════════════════════════════════════════════════
 ★★★【自我舉證表】index(11081808)（ＡＭ２５）
+　・★12290131 先修後報（跨年模擬自查；Ｃ-158）：【帳單暫存區】水費、電費、瓦斯費到了新的一期仍停在上一期的月份與金額，直接填新金額按存入會蓋掉上一期。改成：上一期已存入清單、金額與已繳費勾選都沒有改到一半，就換成本期月份並清空金額、重估起迄與期限；還沒存入清單者保留。網路費已於 12240332 同樣處理
 　・★12260139 先修後報（主帥 12/26 01:39 第 2 點 b「按了沒用,完全看不出網頁版哪裡又異動!並且【7300 還在】」；Ｃ-157）：①【🧹 清空重填】按一次就清空畫面，並在按鈕下方寫出清掉哪幾格；原本暫存存成空值，會跳出第二個「存檔前安全檢查」視窗，按取消就整個中止、畫面不變 ②電費、水費、瓦斯費、用電度數、備註原本不會清掉，一併清空 ③儲存正式帳單時同樣不再多跳那個視窗 ④安全檢查視窗的欄位名稱改用中文（檢查條件不變）
 　・★12240332 先修後報（股票PRO 12240205 第三節「取前一筆要核對日期」同型自查；Ｃ-154）：①水電帳單輸入到一半，切到別頁或重開網頁，本期度數與金額會不見（上期度數自動帶入時把暫存內容蓋成空白）→ 先帶上期度數、不寫暫存，再還原 ②【本期帳單資訊】的期別只管水電瓦斯（兩個月一期、偶數月），改依「最新一期已存帳單＋2 個月」（原用當月，1 月會變成 202701）；網路費每月一期，在【帳單暫存區】另一列③已存檔的那一期不再留在輸入欄 ④退租結算「帶入上期帳單」改依期別取最新一期（原取第一筆），並顯示期別 ⑤【帳單暫存區】網路費月份：上個月那筆已存入清單者，自動換成當月（原本停在上次的月份，再按存入會蓋掉上個月那筆；主帥 2026/12/24 03:32 第 2 點「網路費帳單是每個月都有」）；1 月時水費、瓦斯預設月份由 00 改 12；計費公式沒有改
 　・★12232306 哥弟結算加「房客轉帳水電費」把關（主帥 2026/12/23 23:06 第 3 點 b：「突然想到,若房客都還沒轉帳水電費給我,當然也就無法進行我寄給我弟的通知信和實際轉帳金額」；Ｃ-150）：自動套入後先顯示房客轉帳狀態；有人沒轉帳時，產生給弟的明細、標記已轉帳兩個按鈕會先擋下提醒；金額計算沒有改
@@ -2750,7 +2751,7 @@ window.guardRec = function(o, what){
 let myRoom       = null; // 房客：所在房間key
 // ── 【1-4】資料庫初始結構（新增欄位時在此調整）────────────────────
 // ★v12151139（主帥 2026/12/13 18:18 第 3 點）：匯出檔名改「科蓁房租備份_YYYYMMDD_HHMM_手動.json」（日期補零、24 小時制，依時間排序；與雲端備份「_雲端」區隔）
-window.APP_VER='v12260139'; // ★唯一版本來源：每次改版「只改這一行」，頁面標籤與匯出檔自動同步
+window.APP_VER='v12290131'; // ★唯一版本來源：每次改版「只改這一行」，頁面標籤與匯出檔自動同步
 document.addEventListener('DOMContentLoaded',function(){var vt=document.getElementById('ver-tag');if(vt)vt.textContent=window.APP_VER;});
 let DB = { tenants:{}, utilBills:[], rentRecords:[], checkouts:[], announces:[], repairs:[], tapoSettings:{}, formerTenants:[], photoNotes:[], postalAccount:{}, landlordStay:{}, aiKnowledge:'', aiKnowledgeDB:[], mailRecords:[], lockBatteryRecords:[], loginLog:[], rentPause:{}, landlordSettlements:[], lastUtilBills:{water:0, elec:0, gas:0}, taxRecords:{houseTax:{amount:4292,paidDate:'',note:''},landTax:{amount:500,paidDate:'',note:''},stampTax:{amount:1427,paidDate:'2026-05-25',note:'嘉義市稅務局印花稅專屬櫃檯繳清'}}, inheritanceLog:[], maintenanceRecords:[], maintenanceLog:[], maintenanceReserveLog:[], defaultNetFee:1409, netBaseMonth:'202603', netSettledMonths:[], settlements:[], preBills:[], draftBills:[], taxReserveLog:[], brotherEmail:'', notifyBrother:false, notifyTenant:false, bsOddOwner:'all', reserveProfile:{}, maintenanceDueSent:{}, leaseExpirySent:{}, rentReceiptSent:{}, reserveReportSent:{}, reserveAutoLog:[], billWorkingState:null, rentContracts:[], rentPayments:[], rentOverdueSent:{} }; /* ★09210142 房缺-05 */
 let _ejsOk = false;
@@ -7191,6 +7192,15 @@ window.loadDraftState = function(){
     const _td = new Date();
     const _cm = _td.getMonth()+1;
     const _bm = String(_cm%2===0 ? _cm : (_cm===1 ? 12 : _cm-1)).padStart(2,'0');   // ★12240332：1 月的上一個偶數月是 12 月（原本變成 00）
+    // ★12290131 Ｃ-158：水、電、瓦斯兩個月一期。上一期已存入清單、也沒有改到一半 → 換成本期；還沒存入或改到一半 → 保留
+    const _sw=[];
+    [['water','水費'],['elec','電費'],['gas','瓦斯費']].forEach(([k,lb])=>{
+      const m=d[k+'Month']; if(!m || +m===+_bm) return;
+      const p=''+(_td.getFullYear()-((+m>_cm+1)?1:0))+String(+m).padStart(2,'0'), s=(DB.draftBills||[]).find(b=>b.kind===k && ''+b.period===p);
+      if(!s || ((d[k]||'')!=='' && (+d[k]!==+s.amount || !!d[k+'Paid']!==!!s.paid))) return;
+      ['','Start','End','Due','Issue','PaidDate'].forEach(x=>{ d[k+x]=''; }); d[k+'Paid']=false; if(k==='elec') d.elecKwh='';
+      d[k+'Month']=_bm; _sw.push(lb);
+    });
     // 繳費期限預設：帳單月份的指定日（水21/瓦斯20/電28）
     const dueDefault=(mm,day)=> mm ? `${_td.getFullYear()}-${mm}-${String(day).padStart(2,'0')}` : '';
     // 💧 水費
@@ -7244,6 +7254,7 @@ window.loadDraftState = function(){
     sv('draft-note',d.note);
     const el=document.getElementById('draft-saved-at');
     if(el&&d.savedAt) el.textContent='💾 上次暫存：'+d.savedAt;
+    if(_sw.length){ saveDraft(); if(el) el.textContent='🔄 '+_sw.join('、')+' 已換成 '+(+_bm)+' 月新帳單（上一期已存入清單）'; }   // ★12290131：寫回暫存，避免【帶入正式帳單計算】帶到上一期金額
   }catch(e){ window._silentFail && window._silentFail('空catch可見化', e); }
 };
 window.loadDraftToMain = function(){
