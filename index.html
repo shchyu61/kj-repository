@@ -1,5 +1,6 @@
 <!-- ═══════════════════════════════════════════════════════════
 ★★★【自我舉證表】index(11081808)（ＡＭ２５）
+　・★12301526 先修後報（主帥 12/29、12/30 回報之狀態列皆為「準時連續 10 天」；Ｃ-162）：雲端只保留最近 10 天的準時紀錄（rental_cloud_notify 10051623 丙-4），第 11 天起數字不再增加。滿 10 天改寫「10 天以上」，未滿 10 天照原樣寫幾天
 　・★12290131 先修後報（跨年模擬自查；Ｃ-158）：【帳單暫存區】水費、電費、瓦斯費到了新的一期仍停在上一期的月份與金額，直接填新金額按存入會蓋掉上一期。改成：上一期已存入清單、金額與已繳費勾選都沒有改到一半，就換成本期月份並清空金額、重估起迄與期限；還沒存入清單者保留。網路費已於 12240332 同樣處理
 　・★12260139 先修後報（主帥 12/26 01:39 第 2 點 b「按了沒用,完全看不出網頁版哪裡又異動!並且【7300 還在】」；Ｃ-157）：①【🧹 清空重填】按一次就清空畫面，並在按鈕下方寫出清掉哪幾格；原本暫存存成空值，會跳出第二個「存檔前安全檢查」視窗，按取消就整個中止、畫面不變 ②電費、水費、瓦斯費、用電度數、備註原本不會清掉，一併清空 ③儲存正式帳單時同樣不再多跳那個視窗 ④安全檢查視窗的欄位名稱改用中文（檢查條件不變）
 　・★12240332 先修後報（股票PRO 12240205 第三節「取前一筆要核對日期」同型自查；Ｃ-154）：①水電帳單輸入到一半，切到別頁或重開網頁，本期度數與金額會不見（上期度數自動帶入時把暫存內容蓋成空白）→ 先帶上期度數、不寫暫存，再還原 ②【本期帳單資訊】的期別只管水電瓦斯（兩個月一期、偶數月），改依「最新一期已存帳單＋2 個月」（原用當月，1 月會變成 202701）；網路費每月一期，在【帳單暫存區】另一列③已存檔的那一期不再留在輸入欄 ④退租結算「帶入上期帳單」改依期別取最新一期（原取第一筆），並顯示期別 ⑤【帳單暫存區】網路費月份：上個月那筆已存入清單者，自動換成當月（原本停在上次的月份，再按存入會蓋掉上個月那筆；主帥 2026/12/24 03:32 第 2 點「網路費帳單是每個月都有」）；1 月時水費、瓦斯預設月份由 00 改 12；計費公式沒有改
@@ -2751,7 +2752,7 @@ window.guardRec = function(o, what){
 let myRoom       = null; // 房客：所在房間key
 // ── 【1-4】資料庫初始結構（新增欄位時在此調整）────────────────────
 // ★v12151139（主帥 2026/12/13 18:18 第 3 點）：匯出檔名改「科蓁房租備份_YYYYMMDD_HHMM_手動.json」（日期補零、24 小時制，依時間排序；與雲端備份「_雲端」區隔）
-window.APP_VER='v12290131'; // ★唯一版本來源：每次改版「只改這一行」，頁面標籤與匯出檔自動同步
+window.APP_VER='v12301526'; // ★唯一版本來源：每次改版「只改這一行」，頁面標籤與匯出檔自動同步
 document.addEventListener('DOMContentLoaded',function(){var vt=document.getElementById('ver-tag');if(vt)vt.textContent=window.APP_VER;});
 let DB = { tenants:{}, utilBills:[], rentRecords:[], checkouts:[], announces:[], repairs:[], tapoSettings:{}, formerTenants:[], photoNotes:[], postalAccount:{}, landlordStay:{}, aiKnowledge:'', aiKnowledgeDB:[], mailRecords:[], lockBatteryRecords:[], loginLog:[], rentPause:{}, landlordSettlements:[], lastUtilBills:{water:0, elec:0, gas:0}, taxRecords:{houseTax:{amount:4292,paidDate:'',note:''},landTax:{amount:500,paidDate:'',note:''},stampTax:{amount:1427,paidDate:'2026-05-25',note:'嘉義市稅務局印花稅專屬櫃檯繳清'}}, inheritanceLog:[], maintenanceRecords:[], maintenanceLog:[], maintenanceReserveLog:[], defaultNetFee:1409, netBaseMonth:'202603', netSettledMonths:[], settlements:[], preBills:[], draftBills:[], taxReserveLog:[], brotherEmail:'', notifyBrother:false, notifyTenant:false, bsOddOwner:'all', reserveProfile:{}, maintenanceDueSent:{}, leaseExpirySent:{}, rentReceiptSent:{}, reserveReportSent:{}, reserveAutoLog:[], billWorkingState:null, rentContracts:[], rentPayments:[], rentOverdueSent:{} }; /* ★09210142 房缺-05 */
 let _ejsOk = false;
@@ -2879,7 +2880,7 @@ window.renderCloudHeartbeat = async function(){
     if(hrsOT!==null&&hrsOT>26){ paint('#fdecea','#b71c1c','v'+String(window.APP_VER||'').replace(/^v/,'')+' ⚠️ <b>雲端通知已超過 26 小時沒有「準時」（21:30 前）執行</b>（最後準時：'+fmt(h.lastOnTimeAt)+'；最後執行：'+fmt(h.lastRunAt)+'）。提醒信會延到隔天補寄；急用時請到 GitHub → Actions →「嘉義房租雲端通知」按「Run workflow」手動執行一次。'+ver); return; }
     const tail='';   // ★10061639 第二步已於 10032335 上線，提示字樣拿掉；心跳列第一欄改為網頁版本（主帥 10/06 16:39 4b：與股票PRO 一致、一次複製）
     const md=x=>{ if(!x) return '—'; const d=new Date(x); return isNaN(d)?String(x):d.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}); };
-    paint(h.lastRunOk===false?'#fff8e1':'#e8f5e9',h.lastRunOk===false?'#8a5a00':'#1b5e20','v'+String(window.APP_VER||'').replace(/^v/,'')+' ☁️ 雲端最後成功 '+md(h.lastOkAt)+'（該次寄出 '+(+h.total||0)+' 封）｜排程準時連續 '+streak+' 天'+tail+(h.lastRunOk===false?'｜★最近一次執行失敗：'+window._esc(String(h.lastError||'').slice(0,80)):'')+ver);
+    paint(h.lastRunOk===false?'#fff8e1':'#e8f5e9',h.lastRunOk===false?'#8a5a00':'#1b5e20','v'+String(window.APP_VER||'').replace(/^v/,'')+' ☁️ 雲端最後成功 '+md(h.lastOkAt)+'（該次寄出 '+(+h.total||0)+' 封）｜排程準時連續 '+(streak>=10?'10 天以上':streak+' 天')+tail+(h.lastRunOk===false?'｜★最近一次執行失敗：'+window._esc(String(h.lastError||'').slice(0,80)):'')+ver);
     el.title='該次寄出：最近一次執行寄出的封數\n雲端累計寄出（'+(h.sentSince?String(h.sentSince).slice(5,10).replace('-','/'):'—')+' 起）：'+(+h.totalSent||0)+' 封';
   }catch(e){ paint('#fdecea','#b71c1c','⚠️ 無法讀取雲端心跳：'+(e&&e.message?e.message:e)+'（請截圖回報）'); }
 };

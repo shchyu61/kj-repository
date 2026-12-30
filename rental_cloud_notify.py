@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 ★★★【自我舉證表】rental_cloud_notify(10040436).py（ＡＭ２５）
+　・★12301526 兩封信把「要不要處理」寫在主旨與第一段（主帥 2026/12/30 15:26 第 2、3 點；Ｃ-163、Ｃ-164）：①備份信主旨寫「存到筆電就好，不用上傳專案版首頁、不用告訴 AI」；還原說明的頁名照網頁寫「💾 備份設定」②機車補助信依標題分成「要看的」「不用處理的」，第一段列出看到哪些字不用處理；只有新的一般民眾補助公告時，主旨才寫「請看」。寄信日期、備份內容、查詢網址都沒有改
 　・★12142359 甲＋案（主帥 2026/12/14 23:09 第 3 點 b「我只有一個重點,不要造成股票PRO版的設定和排程失效,或造成兩個專案版AI的設定互相衝突,造成2個專案版都失效。」；主帥 2026/12/14 23:59 第 2 點選甲＋：「採用你的建議,我選甲＋（建議）。」）：房租自己的 Apps Script 每天 20:30（±15 分）以 workflow_dispatch 帶 cron 輸入觸發 → 視同排程班（一天只執行一次、連續天數照算）；手動 Run workflow（不帶 cron）照舊不算排程班
 　・★12232306 結算日提醒信先看房客有沒有轉帳水電費（主帥 2026/12/23 23:06 第 3 點 b：「突然想到,若房客都還沒轉帳水電費給我,當然也就無法進行我寄給我弟的通知信和實際轉帳金額」；Ｃ-150）：每月結算日仍寄 1 封，內容依雲端資料分四種——房客未轉帳／本期帳單未存檔→「先不要轉帳給弟」；都已收到→照舊請結算；本月已結算→「不用再轉」。日期、班次、封數都沒有改
 　・★12151139 機車汰換補助查詢改由雲端程式寄 Gmail（主帥 2026/12/15 11:39 第 3 點選甲：「當然要採用你的建議,我選甲案啊!」；12/08 14:13「寄發gmail通知信給我」）：每月 15 日與月底之準時班讀嘉義市環保局網站，標題含「機車」者列出標題、日期、網址寄 NOTIFY_TO；同日只查一次；讀取失敗當天寄查詢失敗信；Claude 排程任務同批停用
@@ -85,7 +86,7 @@ GMAIL_ACCOUNT  = os.environ.get('GMAIL_ACCOUNT', '').strip()
 GMAIL_PASSWORD = os.environ.get('GMAIL_PASSWORD', '').strip()
 NOTIFY_TO      = os.environ.get('NOTIFY_TO', '').strip() or GMAIL_ACCOUNT
 
-SCRIPT_VERSION = '12232306'   # 鐵律AA：全檔唯一版本識別處，須＝檔名括號時間戳（★10051623 丙-1：註解自下一行歸位）
+SCRIPT_VERSION = '12301526'   # 鐵律AA：全檔唯一版本識別處，須＝檔名括號時間戳（★10051623 丙-1：註解自下一行歸位）
 EVENT = os.environ.get('GITHUB_EVENT_NAME', '')   # ★09280929 N-11：GitHub 預設環境變數（schedule＝排程班；workflow_dispatch＝手動 Run workflow；本機執行為空）
 DISPATCH_CRON = os.environ.get('DISPATCH_CRON', '').strip()   # ★12142359 甲＋案：房租 Apps Script 準時觸發帶入之排程字串（手動 Run workflow 為空）
 SCHEDULED = (EVENT == 'schedule') or (EVENT == 'workflow_dispatch' and bool(DISPATCH_CRON))   # ★09280929 N-11 排程班判定；★12142359 準時觸發（帶 cron）視同排程班
@@ -663,12 +664,15 @@ def backup_if_due(db, last_backup_at):
         note = f'\n★登入紀錄本次讀取失敗（{type(e).__name__}），附檔內登入紀錄為網頁上次存檔時的副本；主資料不受影響。'
     files = [(f'科蓁房租備份_{stamp}_雲端.json', json.dumps(main, ensure_ascii=False, indent=2).encode('utf-8'))]
     nxt = (now + timedelta(days=BACKUP_EVERY_DAYS)).strftime('%m/%d')
-    body = (f'嘉義房租雲端完整備份（每 {BACKUP_EVERY_DAYS} 天自動寄出）\n\n'
+    # ★12301526 主帥 12/30 15:26 第 2 點：主旨與第一段提醒不用上傳首頁、不用告訴 AI
+    body = ('★附檔存到筆電資料夾「雲端版gmail每15天自動備份(嘉義房租版)」就好。\n★不用上傳到專案版首頁，也不用告訴 AI。\n'
+            '（網頁資料有改過時，照舊上傳您在網頁按【⬇ 匯出完整備份（JSON）】匯出的那一份，不是這封信的附檔。）\n\n'
+            f'嘉義房租雲端完整備份（每 {BACKUP_EVERY_DAYS} 天自動寄出）\n\n'
             f'附檔：{"、".join(f for f, _ in files)}{note}\n\n'
-            '還原方式：房租網頁 → 🔑 房東專區 → 備份 → 「⬆ 匯入備份還原」或「🛟 資料救援還原：只補空欄位」→ 選這個附檔。\n'
+            '還原方式：房租網頁 → 🔑 房東專區 → 💾 備份設定 → 「⬆ 匯入備份還原」或「🛟 資料救援還原：只補空欄位」→ 選這個附檔。\n'
             '★此信附檔含房客個資，請勿轉寄；可存到您自己的雲端硬碟保管。\n\n'
             f'下次預計寄出：約 {nxt}。\n—— 嘉義房租雲端通知（取代從未成功的本機備份程式，主帥 2026/09/23 選Ａ）')
-    send_mail_files(f'🗄️ 嘉義房租雲端備份（{now.strftime("%Y/%m/%d")}）：請保存附檔', body, files)
+    send_mail_files(f'🗄️ 嘉義房租雲端備份（{now.strftime("%Y/%m/%d")}）：存到筆電就好，不用上傳專案版首頁、不用告訴 AI', body, files)
     return 1, now.isoformat(timespec='seconds')
 
 
@@ -758,6 +762,34 @@ def scooter_parse(html, base='https://epb.chiayi.gov.tw/'):
     return out
 
 
+# ★12301526 主帥 12/30 15:26 第 3 點「提醒我【看到什麼文字不用處理】」：標題含下列文字者不用處理
+SCOOTER_SKIP = [('機車業', '給機車行申請的，不是車主'), ('執行進度', '只是辦理進度'), ('額滿', '名額已滿'), ('停止收件', '已停止收件'), ('停止受理', '已停止受理')]
+SCOOTER_YEAR_FROM = 116   # 115 年度補助金額已用完（主帥 2026/12/08 14:13「補助金額全數用光補助完畢,所以只能等下個月或新年度了」）
+
+
+def scooter_skip_reason(title, now):
+    """不用處理 → 回傳理由；要看 → 回傳空字串。只依標題判斷"""
+    import re
+    for k, why in SCOOTER_SKIP:
+        if k in title:
+            return f'標題有「{k}」，{why}'
+    if '補助' not in title:
+        return '標題沒有「補助」兩字（例：定檢宣導、系統連結）'
+    m = re.search(r'(\d{3})\s*[)）]?\s*年', title)
+    y0 = max(now.year - 1911, SCOOTER_YEAR_FROM)
+    if m and int(m.group(1)) < y0:
+        return f'{m.group(1)} 年度的舊計畫'
+    return ''
+
+
+def scooter_ad(date):
+    """公告日期轉成西元 YYYY-MM-DD（民國年加 1911），供排序與新舊比較；沒有日期回傳空字串"""
+    if not date:
+        return ''
+    y, m, d = date.split('-')
+    return '%04d-%s-%s' % (int(y) + (1911 if int(y) < 1911 else 0), m, d)
+
+
 def scooter_due(now):
     return now.day == 15 or now.day == calendar.monthrange(now.year, now.month)[1]
 
@@ -780,18 +812,34 @@ def scooter_watch(hb_old, now):
         except Exception as e:
             fails.append(f'{name}：{type(e).__name__}')
     links = '\n'.join(f'・{n}：{u}' for n, u in SCOOTER_URLS)
-    note = '\n\n（只列標題含「機車」的公告；民眾能不能申請、受理期間與金額，請點網址看公告全文。下次檢查：每月 15 日與月底 20:30。本信由房租雲端程式寄出，主帥 2026/12/15 11:39 選甲）'
+    note = '\n\n（只列標題含「機車」的公告，要不要看是依標題判斷；受理期間與金額請點網址看公告全文。下次檢查：每月 15 日與月底 20:30。本信由房租雲端程式寄出，主帥 2026/12/15 11:39 選甲）'
     upd = {'scooterCheckedDate': today, 'scooterCount': len(items), 'scooterFail': ''}
     if fails and len(fails) == len(SCOOTER_URLS):
         send_mail(f'【機車汰換補助查詢】{md}：查詢失敗', '雲端程式讀取嘉義市環保局網站失敗：\n' + '\n'.join(fails) + '\n\n請手動查看：\n' + links + note)
         upd['scooterFail'] = '；'.join(fails)
         return 1, upd
-    if items:
-        body = '\n'.join(f'{i}. {t}\n   日期：{d or "頁面未列"}\n   網址：{u}' for i, (t, d, u) in enumerate(items, 1))
-        subj = f'【機車汰換補助查詢】{md}：環保局網站有 {len(items)} 則標題含「機車」的公告'
+    # ★12301526 分成「要看的」「不用處理的」，新的排前面；主旨直接寫要不要處理
+    items.sort(key=lambda x: scooter_ad(x[1]), reverse=True)
+    why = {t: scooter_skip_reason(t, now) for t, _, _ in items}
+    look = [x for x in items if not why[x[0]]]; skip = [x for x in items if why[x[0]]]
+    last = hb_old.get('scooterCheckedDate') or ''
+    new = [x for x in look if not last or not scooter_ad(x[1]) or scooter_ad(x[1]) >= last]
+    y0 = max(now.year - 1911, SCOOTER_YEAR_FROM)
+    if new:
+        head = f'★請看：有 {len(new)} 則給一般民眾的新公告（列在「一、要看的」）。'; tag = f'★請看，一般民眾的新公告 {len(new)} 則'
+    elif fails:
+        head = f'★有 {len(fails)} 個網頁讀不到，這次不能確定有沒有新公告，請點最下面的網址看。'; tag = f'有 {len(fails)} 個網頁讀不到，請點網址看'
+    elif look:
+        head = f'★這封不用處理：沒有新公告。「一、要看的」{len(look)} 則，上次的信已經列過。'; tag = f'不用處理（沒有新公告；{len(look)} 則上次列過）'
     else:
-        body = '環保局網站目前列出的公告中，標題含「機車」者 0 則。'
-        subj = f'【機車汰換補助查詢】{md}：標題含「機車」的公告 0 則'
+        head = '★這封不用處理：沒有給一般民眾的補助公告。'; tag = '不用處理（沒有給一般民眾的補助公告）'
+    def _rows(g, r):
+        return '\n'.join(f'{i}. {t}\n   日期：{d or "頁面未列"}\n' + (f'   不用處理的理由：{why[t]}\n' if r else '') + f'   網址：{u}' for i, (t, d, u) in enumerate(g, 1)) or '（無）'
+    body = (head + '\n\n★看到這些文字，不用處理：\n' + '\n'.join(f'　・標題有「{k}」：{w}' for k, w in SCOOTER_SKIP)
+            + '\n　・標題沒有「補助」兩字：定檢宣導、系統連結這類\n　・' + f'{y0 - 1} 年度以前的計畫'
+            + f'\n★要看的是：「{y0} 年度…淘汰老舊機車…補助計畫」，而且標題沒有上面那些字。\n\n'
+            + f'一、要看的（{len(look)} 則）\n' + _rows(look, False) + f'\n\n二、不用處理的（{len(skip)} 則）\n' + _rows(skip, True))
+    subj = f'【機車汰換補助查詢】{md}：{tag}'
     if fails:
         body += '\n\n部分頁面讀取失敗：' + '；'.join(fails)
     send_mail(subj, body + '\n\n查詢頁面：\n' + links + note)
