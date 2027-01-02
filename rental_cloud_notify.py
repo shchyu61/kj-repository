@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 ★★★【自我舉證表】rental_cloud_notify(10040436).py（ＡＭ２５）
+　・★01021129 寄信時段（主帥 2027/01/02 05:27 第 3 點，股票PRO 01020716 轉述；通用SOP ＡＭ１ 補款；Ｃ-168）：排程班的信只在晚上 18:00～21:00 寄；舊：只避開 21:30～07:30，白天與 21:00～21:30 仍會寄。時段外執行的班次只寫心跳、記下漏寄日，下一個準時班補寄；20:55 以後才啟動的班次也算時段外，避免跨過 21:00。手動 Run workflow 是主帥自己按的，照舊只避開睡眠時段（網頁狀態列紅字就是請主帥急用時手動按）
 　・★12301526 兩封信把「要不要處理」寫在主旨與第一段（主帥 2026/12/30 15:26 第 2、3 點；Ｃ-163、Ｃ-164）：①備份信主旨寫「存到筆電就好，不用上傳專案版首頁、不用告訴 AI」；還原說明的頁名照網頁寫「💾 備份設定」②機車補助信依標題分成「要看的」「不用處理的」，第一段列出看到哪些字不用處理；只有新的一般民眾補助公告時，主旨才寫「請看」。寄信日期、備份內容、查詢網址都沒有改
 　・★12142359 甲＋案（主帥 2026/12/14 23:09 第 3 點 b「我只有一個重點,不要造成股票PRO版的設定和排程失效,或造成兩個專案版AI的設定互相衝突,造成2個專案版都失效。」；主帥 2026/12/14 23:59 第 2 點選甲＋：「採用你的建議,我選甲＋（建議）。」）：房租自己的 Apps Script 每天 20:30（±15 分）以 workflow_dispatch 帶 cron 輸入觸發 → 視同排程班（一天只執行一次、連續天數照算）；手動 Run workflow（不帶 cron）照舊不算排程班
 　・★12232306 結算日提醒信先看房客有沒有轉帳水電費（主帥 2026/12/23 23:06 第 3 點 b：「突然想到,若房客都還沒轉帳水電費給我,當然也就無法進行我寄給我弟的通知信和實際轉帳金額」；Ｃ-150）：每月結算日仍寄 1 封，內容依雲端資料分四種——房客未轉帳／本期帳單未存檔→「先不要轉帳給弟」；都已收到→照舊請結算；本月已結算→「不用再轉」。日期、班次、封數都沒有改
@@ -50,7 +51,7 @@
 ★09230021：排程改每天台灣 20:30（ＡＭ１④）；每次執行寫「雲端心跳」到 landlord/heartbeat（網頁顯示）；
   過渡期（DUP_TRANSITION=True）①～④ 主旨與內文標示「過渡期重複信・正常」。
 ★09230308：通知三級分類（ＡＭ１⑦：急迫／次日有效／一般）：本程式所有信件皆屬【一般】，只在排程 20:30 寄；
-  寄信入口 send_mail 於睡眠時段（台灣 21:30～07:30）攔截非急迫信；睡眠時段執行只驗證讀取並寫心跳、不寄信（ＡＭ１①⑥⑦）。
+  寄信入口 send_mail 只在 18:00～21:00 寄非急迫信（★01021129；手動執行只避開 21:30～07:30）；時段外執行只驗證讀取並寫心跳、不寄信（ＡＭ１①⑥⑦）。
 ★09262351 丁案：排程 15:30＋20:30 兩班（GitHub 固定延後約 4.5～5 小時，15:30 班約 20:00～20:30 執行）；當天第一個準時班次寄出，同日後續班次只寫心跳（同日去重）。
 ★09301845 甲案：排程 11:30＋15:30＋20:30 三班；當天第一個準時排程班完成後，其餘排程班一啟動即結束（不寫心跳；主帥 09/30 18:45 2c）。
 ★09230308：⑤ 改為只寄結算日提醒（主帥 2026/09/23 裁示 P3-8 方案 A）：雲端不再自動標記已結算、不寫結算單，避免與網頁三桶重複結算；
@@ -86,7 +87,7 @@ GMAIL_ACCOUNT  = os.environ.get('GMAIL_ACCOUNT', '').strip()
 GMAIL_PASSWORD = os.environ.get('GMAIL_PASSWORD', '').strip()
 NOTIFY_TO      = os.environ.get('NOTIFY_TO', '').strip() or GMAIL_ACCOUNT
 
-SCRIPT_VERSION = '12301526'   # 鐵律AA：全檔唯一版本識別處，須＝檔名括號時間戳（★10051623 丙-1：註解自下一行歸位）
+SCRIPT_VERSION = '01021129'   # 鐵律AA：全檔唯一版本識別處，須＝檔名括號時間戳（★10051623 丙-1：註解自下一行歸位）
 EVENT = os.environ.get('GITHUB_EVENT_NAME', '')   # ★09280929 N-11：GitHub 預設環境變數（schedule＝排程班；workflow_dispatch＝手動 Run workflow；本機執行為空）
 DISPATCH_CRON = os.environ.get('DISPATCH_CRON', '').strip()   # ★12142359 甲＋案：房租 Apps Script 準時觸發帶入之排程字串（手動 Run workflow 為空）
 SCHEDULED = (EVENT == 'schedule') or (EVENT == 'workflow_dispatch' and bool(DISPATCH_CRON))   # ★09280929 N-11 排程班判定；★12142359 準時觸發（帶 cron）視同排程班
@@ -107,6 +108,22 @@ def in_quiet_hours(now=None):
     t = (now or datetime.now(TW)).astimezone(TW)
     m = t.hour * 60 + t.minute
     return m >= 21 * 60 + 30 or m < 7 * 60 + 30
+
+
+# ★01021129 主帥 2027/01/02 05:27「晚餐時段18:00~21:00收到gmail通知信」：排程班只在這個時段寄；MANUAL＝主帥自己按 Run workflow（或本機執行）
+MANUAL = not SCHEDULED
+WIN_FROM, WIN_RUN_END, WIN_TO = 18 * 60, 20 * 60 + 55, 21 * 60
+
+
+def in_send_window(now=None, end=WIN_TO):
+    """晚上 18:00～21:00（台灣）"""
+    t = (now or datetime.now(TW)).astimezone(TW)
+    return WIN_FROM <= t.hour * 60 + t.minute < end
+
+
+def mail_allowed(kind, now=None):
+    if kind == KIND_URGENT: return True
+    return (not in_quiet_hours(now)) if MANUAL else in_send_window(now)
 
 
 class QuietSkip(Exception):
@@ -194,8 +211,8 @@ def save_fields(fields: dict):
 
 
 def send_mail(subject, body, to=None, kind=KIND_NORMAL):
-    if kind != KIND_URGENT and in_quiet_hours():
-        raise QuietSkip(f'睡眠時段不寄（{kind}通知，ＡＭ１①）')
+    if not mail_allowed(kind):
+        raise QuietSkip(f'不在 18:00～21:00，不寄（{kind}通知，ＡＭ１）')
     msg = MIMEText(body, 'plain', 'utf-8')
     msg['Subject'] = Header(_SUBJ_PREFIX + subject, 'utf-8')
     msg['From'] = GMAIL_ACCOUNT
@@ -568,8 +585,8 @@ def check_monthly_settle(db, today=None):
         print(f'  ⚠️ 結算日提醒寄送失敗: {e}'); return 0
 
 def intended_date(now):
-    """★09250857 排程本應執行的日期：07:30 前執行者屬前一天的 20:30 班次"""
-    return (now - timedelta(days=1)).date() if now.hour * 60 + now.minute < 7 * 60 + 30 else now.date()
+    """★09250857 排程本應執行的日期：★01021129 排程班只有 20:30，18:00 前執行者屬前一天的班次（原為 07:30 前）"""
+    return (now - timedelta(days=1)).date() if now.hour * 60 + now.minute < WIN_FROM else now.date()
 
 def skip_if_done(hb, now, scheduled):
     """★09301845 一天只執行一次（主帥 09/30 18:45 2c）：排程班且本應執行日已在 schedOnTimeDates（已有準時成功之排程班）→ True＝本班取消"""
@@ -624,8 +641,8 @@ def _get_doc(path):
 
 def send_mail_files(subject, body, files, kind=KIND_NORMAL):
     """寄附檔信（files＝[(檔名, bytes)]）；寄信入口同 send_mail，睡眠時段攔截非急迫信"""
-    if kind != KIND_URGENT and in_quiet_hours():
-        raise QuietSkip(f'睡眠時段不寄（{kind}通知，ＡＭ１①）')
+    if not mail_allowed(kind):
+        raise QuietSkip(f'不在 18:00～21:00，不寄（{kind}通知，ＡＭ１）')
     msg = MIMEMultipart()
     msg['Subject'] = Header(subject, 'utf-8')
     msg['From'] = GMAIL_ACCOUNT
@@ -790,14 +807,19 @@ def scooter_ad(date):
     return '%04d-%s-%s' % (int(y) + (1911 if int(y) < 1911 else 0), m, d)
 
 
-def scooter_due(now):
-    return now.day == 15 or now.day == calendar.monthrange(now.year, now.month)[1]
+def scooter_due(now, checked=''):
+    """每月 15 日與月底；★01021129 那天的班次漏跑時，3 天內的下一個準時班補查（Ｃ-170）"""
+    for k in range(4):
+        d = now - timedelta(days=k)
+        if d.day == 15 or d.day == calendar.monthrange(d.year, d.month)[1]:
+            return k == 0 or bool(checked and checked < d.strftime('%Y-%m-%d'))
+    return False
 
 
 def scooter_watch(hb_old, now):
     """每月 15 日與月底之準時班各查一次；結果一律寄 Gmail（NOTIFY_TO）；回傳（寄出封數, 心跳欄位）"""
     hb_old = hb_old or {}; today = now.strftime('%Y-%m-%d')
-    if not scooter_due(now) or hb_old.get('scooterCheckedDate') == today:
+    if not scooter_due(now, hb_old.get('scooterCheckedDate')) or hb_old.get('scooterCheckedDate') == today:
         return 0, None
     import requests
     wk = '一二三四五六日'[now.weekday()]; md = f'{now.month}/{now.day}（週{wk}）'
@@ -882,7 +904,7 @@ def main():
     print(f'▶ 嘉義房租雲端通知 啟動（版本 {SCRIPT_VERSION}；觸發 {EVENT or "local"}{"／準時觸發 " + DISPATCH_CRON if DISPATCH_CRON else ""}；排程班 {SCHEDULED}）')
     global _SUBJ_PREFIX
     counts = {}; err = ''; backup_at = None; law_upd = None
-    now = datetime.now(TW); on_time = not in_quiet_hours(now); missed = None
+    now = datetime.now(TW); on_time = (not in_quiet_hours(now)) if MANUAL else in_send_window(now, WIN_RUN_END); missed = None   # ★01021129
     if SCHEDULED:   # ★09301845 一天只執行一次（主帥 09/30 18:45 2c）；手動 Run workflow 不受影響
         try:
             _hb0 = _get_doc(HB_PATH)
@@ -907,7 +929,7 @@ def main():
         else:
             due = []
         if not on_time:
-            print('  🌙 睡眠時段（台灣 21:30～07:30）執行：只驗證讀取並寫心跳，不寄任何信（ＡＭ１①⑦；GitHub 排程固定延後約 4.5～5 小時，20:30 班常落在此時段，09/26 查證）')
+            print('  🌙 不在晚上 18:00～21:00：只驗證讀取並寫心跳，不寄任何信，漏寄日由下一個準時班補寄（ＡＭ１；主帥 2027/01/02 05:27）')
             counts.update(lease=0, maint=0, reserve=0, bill=0, settle=0, backup=0, catchup=0, law=0)
             if missed: print(f'  📝 已記錄待補寄日期 {len(missed)} 日，下次準時排程班執行時補寄（主帥 09/25 甲案）')
         elif _hb_old is not None and now.strftime('%Y-%m-%d') in (_hb_old.get('onTimeDates') or []):
